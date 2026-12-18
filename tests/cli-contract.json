@@ -38,61 +38,7 @@
       ],
       "exitCode": 0,
       "stderr": "",
-      "stdout": {
-        "ok": true,
-        "protocol": 1,
-        "value": {
-          "cache_folder": "tests",
-          "model": {
-            "default_quantization": "q4f16",
-            "folder": "tests/models/chatterbox-turbo-ONNX/d21799bd0354adb85e348b8a0442a8405110a2cf",
-            "quantizations": {
-              "fp16": {
-                "cached": false,
-                "cached_bytes": 0,
-                "files": 13,
-                "kv_cache_dtype": "f16",
-                "present": 0,
-                "total_bytes": 1664664315
-              },
-              "fp32": {
-                "cached": false,
-                "cached_bytes": 0,
-                "files": 13,
-                "kv_cache_dtype": "f32",
-                "present": 0,
-                "total_bytes": 3322678903
-              },
-              "q4": {
-                "cached": false,
-                "cached_bytes": 0,
-                "files": 13,
-                "kv_cache_dtype": "f32",
-                "present": 0,
-                "total_bytes": 724921295
-              },
-              "q4f16": {
-                "cached": false,
-                "cached_bytes": 0,
-                "files": 13,
-                "kv_cache_dtype": "f16",
-                "present": 0,
-                "total_bytes": 565370537
-              },
-              "q8": {
-                "cached": false,
-                "cached_bytes": 0,
-                "files": 13,
-                "kv_cache_dtype": "f32",
-                "present": 0,
-                "total_bytes": 1123739879
-              }
-            },
-            "revision": "d21799bd0354adb85e348b8a0442a8405110a2cf",
-            "uri": "hf://ResembleAI/chatterbox-turbo-ONNX"
-          }
-        }
-      }
+      "stdoutPattern": "\\{\"ok\":true,\"protocol\":1,\"value\":\\{\"cache_folder\":\"tests\",\"model\":\\{\"default_quantization\":\"q4f16\",\"folder\":\"tests(?:\\\\\\\\|/)models(?:\\\\\\\\|/)chatterbox-turbo-ONNX(?:\\\\\\\\|/)d21799bd0354adb85e348b8a0442a8405110a2cf\",\"quantizations\":\\{\"fp16\":\\{\"cached\":false,\"cached_bytes\":0,\"files\":13,\"kv_cache_dtype\":\"f16\",\"present\":0,\"total_bytes\":1664664315\\},\"fp32\":\\{\"cached\":false,\"cached_bytes\":0,\"files\":13,\"kv_cache_dtype\":\"f32\",\"present\":0,\"total_bytes\":3322678903\\},\"q4\":\\{\"cached\":false,\"cached_bytes\":0,\"files\":13,\"kv_cache_dtype\":\"f32\",\"present\":0,\"total_bytes\":724921295\\},\"q4f16\":\\{\"cached\":false,\"cached_bytes\":0,\"files\":13,\"kv_cache_dtype\":\"f16\",\"present\":0,\"total_bytes\":565370537\\},\"q8\":\\{\"cached\":false,\"cached_bytes\":0,\"files\":13,\"kv_cache_dtype\":\"f32\",\"present\":0,\"total_bytes\":1123739879\\}\\},\"revision\":\"d21799bd0354adb85e348b8a0442a8405110a2cf\",\"uri\":\"hf://ResembleAI/chatterbox\\-turbo\\-ONNX\"\\}\\}\\}\\\n"
     },
     {
       "args": [
