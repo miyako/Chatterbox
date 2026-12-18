@@ -30,7 +30,28 @@ Every method returns
 envelope, so callers can report progress after the process finishes. Failures
 keep the CLI's error envelope in `error` (`{code,message{,field,details}}`).
 
+## CLI contract
+
+The class speaks the bundled CLI's versioned JSON protocol. A version probe
+prints the component version on one line:
+
+```json
+{"protocol":1,"version":"0.1.0"}
+```
+
+Successful commands print one terminal envelope on stdout:
+
+```json
+{"ok":true,"protocol":1,"value":{}}
+```
+
+Failures print the same shape on stderr with `ok:false` and
+`error:{code,message{,field,details}}`; the process exits `2` for a request
+error and `1` for a runtime error. The class rejects a version that differs from
+its own, so a component and its CLI must always ship together.
+
 ## Synthesis request
+
 
 ```4d
 var $tool : cs.Chatterbox.TTS
