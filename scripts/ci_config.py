@@ -20,7 +20,17 @@ from initialize import validate as validate_initialization
 
 
 ROOT = Path(__file__).resolve().parents[1]
+# Assembly targets ship inside the component (macOS universal + Windows x64).
 TARGETS = ("macos-x64", "macos-arm64", "windows-x64")
+# The standalone CLI release also publishes a Windows ARM64 executable for
+# native Windows-on-ARM users; 4D itself has no Windows ARM64 target.
+CLI_TARGETS = TARGETS + ("windows-arm64",)
+RUNNERS = {
+    "macos-x64": "macos-15-intel",
+    "macos-arm64": "macos-26",
+    "windows-x64": "windows-2022",
+    "windows-arm64": "windows-11-arm",
+}
 TOOL4D_DOWNLOAD_HOSTS = {"resources-download.4d.com", "builds2.4d.com"}
 SEMVER = r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
 
@@ -83,10 +93,9 @@ def load_config(root=ROOT, *, initialized=False, repository=None, tag=None):
 def matrix(config):
     if not config["initialized"]:
         return {"include": []}
-    runners = ("macos-15-intel", "macos-26", "windows-2022")
     return {"include": [
-        {"target": target, "runner": runner, "language": config["language"]}
-        for target, runner in zip(TARGETS, runners)
+        {"target": target, "runner": RUNNERS[target], "language": config["language"]}
+        for target in CLI_TARGETS
     ]}
 
 

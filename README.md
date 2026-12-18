@@ -236,7 +236,7 @@ python3 -m pip install -r tooling/requirements-workflow.txt   # YAML validator
 python3 scripts/workflow_contract.py --root .                  # offline contract check
 python3 scripts/doctor.py --root .                             # tools/platform report
 python3 -m unittest discover -s tests -v                       # Python + native CLI tests
-python3 scripts/build_cli.py --root . --target macos-arm64     # or macos-x64, windows-x64
+python3 scripts/build_cli.py --root . --target macos-arm64     # or macos-x64, windows-x64, windows-arm64
 python3 scripts/ci_config.py download-tool4d --root .          # free headless 4D 20.7
 python3 scripts/accept_local.py --root . --repository miyako/Chatterbox \
   --tool4d .tools/tool4d.app/Contents/MacOS/tool4d

@@ -352,7 +352,10 @@ generic build/host runner merely to accommodate random output.
   on macOS, `fk platform path` on Windows), then
   `Project/Sources/dependencies.json`.
 * Native Windows target is explicitly `Windows-x64`; never infer CPU
-  architecture from freeform processor names. Native Windows ARM64 is unsupported.
+  architecture from freeform processor names. 4D has no native Windows ARM64
+  target, so `windows-arm64` exists only as a standalone CLI release asset
+  built natively on a `windows-11-arm` runner; it is never assembled into the
+  component `Resources/bin/Windows/` executable.
 * A component that listens on a TCP port must not default to 4D's own ports:
   19812 (SQL server), 19813 (client/server application server) and 19814.
   Choose a default outside that range and below the OS ephemeral ranges

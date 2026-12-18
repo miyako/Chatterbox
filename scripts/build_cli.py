@@ -9,7 +9,7 @@ import re
 import shutil
 import subprocess
 
-from ci_config import ROOT, TARGETS, load_config
+from ci_config import CLI_TARGETS, ROOT, load_config
 from build_provenance import record, source_digest
 
 
@@ -28,6 +28,8 @@ def native_target():
         if os.environ.get("PROCESSOR_ARCHITEW6432", "").lower() in ("arm64", "aarch64"):
             raise ValueError("Windows ARM emulation is not a native x64 build host")
         return "windows-x64"
+    if system == "Windows" and architecture == "arm64":
+        return "windows-arm64"
     raise ValueError(f"unsupported native host: {system}/{machine}")
 
 
@@ -87,7 +89,7 @@ def build(root, target, language=None, cross=False):
     root = Path(root).resolve()
     config = load_config(root, initialized=True, repository=os.environ.get("GITHUB_REPOSITORY"))
     native = native_target()
-    if target not in TARGETS or (native != target and not cross):
+    if target not in CLI_TARGETS or (native != target and not cross):
         raise ValueError("requested target does not match the native host architecture")
     selected = config["language"]
     if cross and (selected != "go" or not native.startswith("macos-")):
@@ -101,7 +103,7 @@ def build(root, target, language=None, cross=False):
     if any(path.is_symlink() for path in [output, *output.parents]):
         raise ValueError("CLI build output must not traverse symlinks")
     output.mkdir(parents=True, exist_ok=True)
-    executable = output / (config["cli"] + (".exe" if target == "windows-x64" else ""))
+    executable = output / (config["cli"] + (".exe" if target.startswith("windows-") else ""))
     executable.unlink(missing_ok=True)
     env = os.environ.copy()
     original_digest = source_digest(root)
@@ -112,7 +114,7 @@ def build(root, target, language=None, cross=False):
         require_toolchain("go")
         toolchain = subprocess.run(["go", "version"], check=True, capture_output=True, text=True).stdout.strip()
         env.update(CGO_ENABLED="0", GOTOOLCHAIN="local",
-                   GOOS="windows" if target == "windows-x64" else "darwin",
+                   GOOS="windows" if target.startswith("windows-") else "darwin",
                    GOARCH="arm64" if target == "macos-arm64" else "amd64")
         commands = [["go", "build", "-trimpath", "-o", str(executable), "."]]
     elif selected == "rust":
