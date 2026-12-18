@@ -171,7 +171,7 @@ def build(root, target, language=None, cross=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target", required=True, choices=TARGETS)
+    parser.add_argument("--target", required=True, choices=CLI_TARGETS)
     parser.add_argument("--language", choices=("go", "rust", "cpp"))
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--cross", action="store_true", help="Go on macOS only; foreign binaries are build-only")

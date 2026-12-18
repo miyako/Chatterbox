@@ -17,20 +17,20 @@ use crate::protocol::{Emitter, OutputMode, Request};
 use crate::voice::VoiceRegistry;
 use crate::wav;
 
-/// Process-wide ONNX Runtime environment.
-pub fn environment() -> Result<&'static ort::environment::Environment> {
-    static ENVIRONMENT: OnceLock<ort::environment::Environment> = OnceLock::new();
-    if let Some(environment) = ENVIRONMENT.get() {
-        return Ok(environment);
+/// Starts the process-wide ONNX Runtime environment exactly once.
+pub fn environment() -> Result<()> {
+    static STARTED: OnceLock<std::result::Result<(), String>> = OnceLock::new();
+    let outcome = STARTED.get_or_init(|| {
+        ort::init()
+            .with_name("chatterbox-tts")
+            .commit()
+            .map(|_| ())
+            .map_err(|error| format!("cannot start ONNX Runtime: {error}"))
+    });
+    match outcome {
+        Ok(()) => Ok(()),
+        Err(message) => Err(CliError::runtime("backend_error", message.clone())),
     }
-    let environment = ort::init()
-        .with_name("chatterbox-tts")
-        .build()
-        .map_err(|error| CliError::runtime("backend_error", format!("cannot start ONNX Runtime: {error}")))?;
-    let _ = ENVIRONMENT.set(environment);
-    ENVIRONMENT
-        .get()
-        .ok_or_else(|| CliError::runtime("backend_error", "cannot start ONNX Runtime"))
 }
 
 /// Build a request object from command-line flags (or from `--request`).
@@ -148,7 +148,7 @@ impl Synthesizer {
         let loaded = matches!(&self.engine, Some((loaded, _)) if *loaded == quantization);
         if !loaded {
             let paths = model::ensure(&manifest, &cache, &quantization, false, &mut |_, _, _| {})?;
-            let engine = Engine::load(environment()?, &manifest, &paths, request.threads)?;
+            let engine = Engine::load(&manifest, &paths, request.threads)?;
             self.engine = Some((quantization, engine));
         }
         let (_, engine) = self.engine.as_mut().expect("engine is loaded");
