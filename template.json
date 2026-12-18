@@ -1,10 +1,11 @@
 {
   "schema": 1,
-  "initialized": false,
-  "repository": "4d-component-template",
-  "namespace": "TemplateCLI",
-  "cli": "component-cli",
-  "language": null,
-  "feature": "Deterministic UTF-8 greeting example",
-  "version": "0.1.0"
+  "initialized": true,
+  "repository": "Chatterbox",
+  "namespace": "Chatterbox",
+  "cli": "chatterbox-tts",
+  "language": "rust",
+  "feature": "Text-to-speech synthesis of English text with zero-shot reference-voice conditioning using the pinned ResembleAI/chatterbox-turbo-ONNX model",
+  "version": "0.1.0",
+  "feature_class": "TTS"
 }

@@ -1,0 +1,26 @@
+[package]
+name = "chatterbox-tts"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "Chatterbox Turbo text-to-speech CLI"
+license = "MIT"
+
+[dependencies]
+ort = { version = "=2.0.0-rc.15", features = ["half"] }
+tokenizers = "=0.22.1"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.145"
+hound = "3.5.1"
+sha2 = "0.10.9"
+half = "2.7.1"
+ureq = { version = "=3.1.4", default-features = false, features = ["rustls"] }
+cpal = "0.18.0"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

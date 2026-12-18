@@ -1,0 +1,10 @@
+# Static linkage policy for both released platforms.
+#
+# Rust links its own runtime statically on Apple targets; the Windows targets
+# additionally need the static MSVC C runtime so the CLI does not depend on a
+# separately installed `vcruntime140.dll`.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

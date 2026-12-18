@@ -14,3 +14,6 @@ component/*/Resources/bin/
 .DS_Store
 .tools/
 .initialize-*/
+.cargo-home/
+tooling/compiler/Project/DerivedData/
+tooling/compiler/Project/Sources/catalog.4DCatalog

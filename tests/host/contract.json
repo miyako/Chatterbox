@@ -3,82 +3,426 @@
   "feature": {
     "casesPath": "/cases",
     "cases": [
-      {"stdout": "{\"protocol\":1,\"message\":\"Hello, world!\"}\n", "stderr": "", "exitCode": 0, "value": {"protocol": 1, "message": "Hello, world!"}},
-      {"stdout": "{\"protocol\":1,\"message\":\"Hello, path with spaces!\"}\n", "stderr": "", "exitCode": 0, "value": {"protocol": 1, "message": "Hello, path with spaces!"}},
-      {"stdout": "{\"protocol\":1,\"message\":\"Hello, quote \\\" and \\\\ slash!\"}\n", "stderr": "", "exitCode": 0, "value": {"protocol": 1, "message": "Hello, quote \" and \\ slash!"}},
-      {"stdout": "{\"protocol\":1,\"message\":\"Hello, line\\nbreak!\"}\n", "stderr": "", "exitCode": 0, "value": {"protocol": 1, "message": "Hello, line\nbreak!"}},
-      {"stdout": "{\"protocol\":1,\"message\":\"Hello, 日本語!\"}\n", "stderr": "", "exitCode": 0, "value": {"protocol": 1, "message": "Hello, 日本語!"}},
-      {"stdout": "{\"protocol\":1,\"message\":\"Hello, $() ; & % !!\"}\n", "stderr": "", "exitCode": 0, "value": {"protocol": 1, "message": "Hello, $() ; & % !!"}}
+      {
+        "stdout": "{\"protocol\":1,\"version\":\"0.1.0\"}\n",
+        "stderr": "",
+        "exitCode": 0,
+        "value": {
+          "protocol": 1,
+          "version": "0.1.0"
+        }
+      }
     ],
     "assertions": [
-      {"path": "/invalid/ok", "equals": false},
-      {"path": "/invalid/exitCode", "equals": 2},
-      {"path": "/invalid/stdout", "equals": ""},
-      {"path": "/invalid/stderr", "equals": "{\"protocol\":1,\"error\":{\"code\":\"invalid_arguments\",\"message\":\"expected greet --name <non-empty UTF-8 name> or --version\"}}\n"},
-      {"path": "/invalid/error/code", "equals": "cli_error"},
-      {"path": "/version/ok", "equals": true},
-      {"path": "/version/stdout", "equals": "{\"protocol\":1,\"version\":\"0.1.0\"}\n"},
-      {"path": "/version/stderr", "equals": ""},
-      {"path": "/version/exitCode", "equals": 0},
-      {"path": "/version/value", "equals": {"protocol": 1, "version": "0.1.0"}},
-      {"path": "/protocol/ok", "equals": false},
-      {"path": "/protocol/stdout", "equals": "not json"},
-      {"path": "/protocol/stderr", "equals": ""},
-      {"path": "/protocol/exitCode", "equals": 0},
-      {"path": "/protocol/error/code", "equals": "invalid_protocol"},
-      {"path": "/protocolTypes", "length": 2, "each": [
-        {"path": "/ok", "equals": false},
-        {"path": "/stderr", "equals": ""},
-        {"path": "/exitCode", "equals": 0},
-        {"path": "/error/code", "equals": "invalid_protocol"},
-        {"path": "/error/message", "equals": "Unsupported CLI protocol version"},
-        {"path": "/value", "absent": true}
-      ]},
-      {"path": "/protocolTypes/0/stdout", "equals": "{\"protocol\":true,\"message\":\"invalid\"}"},
-      {"path": "/protocolTypes/1/stdout", "equals": "{\"protocol\":false,\"message\":\"invalid\"}"},
-      {"path": "/protocolNull/ok", "equals": false},
-      {"path": "/protocolNull/stdout", "equals": "{\"protocol\":null,\"message\":\"invalid\"}"},
-      {"path": "/protocolNull/stderr", "equals": ""},
-      {"path": "/protocolNull/exitCode", "equals": 0},
-      {"path": "/protocolNull/error/code", "equals": "invalid_protocol"},
-      {"path": "/protocolNull/error/message", "equals": "Unsupported CLI protocol version"},
-      {"path": "/protocolNull/value", "absent": true},
-      {"path": "/protocolScalars", "length": 5, "each": [
-        {"path": "/ok", "equals": false},
-        {"path": "/stderr", "equals": ""},
-        {"path": "/exitCode", "equals": 0},
-        {"path": "/error/code", "equals": "invalid_protocol"},
-        {"path": "/error/message", "equals": "CLI response must be a JSON object"},
-        {"path": "/value", "absent": true}
-      ]},
-      {"path": "/protocolScalars/0/stdout", "equals": "true"},
-      {"path": "/protocolScalars/1/stdout", "equals": "false"},
-      {"path": "/protocolScalars/2/stdout", "equals": "null"},
-      {"path": "/protocolScalars/3/stdout", "equals": "1"},
-      {"path": "/protocolScalars/4/stdout", "equals": "[]"}
+      {
+        "path": "/version/value/version",
+        "equals": "0.1.0"
+      },
+      {
+        "path": "/models/ok",
+        "equals": true
+      },
+      {
+        "path": "/models/value/model/revision",
+        "equals": "d21799bd0354adb85e348b8a0442a8405110a2cf"
+      },
+      {
+        "path": "/models/value/model/default_quantization",
+        "equals": "q4f16"
+      },
+      {
+        "path": "/models/value/model/quantizations/q4f16/files",
+        "equals": 13
+      },
+      {
+        "path": "/models/value/model/quantizations/q4f16/total_bytes",
+        "equals": 565370537
+      },
+      {
+        "path": "/voices/ok",
+        "equals": true
+      },
+      {
+        "path": "/voices/value/count",
+        "equals": 0
+      },
+      {
+        "path": "/devices/ok",
+        "equals": true
+      },
+      {
+        "path": "/protocol/ok",
+        "equals": false
+      },
+      {
+        "path": "/protocol/stdout",
+        "equals": "not json"
+      },
+      {
+        "path": "/protocol/error/code",
+        "equals": "invalid_protocol"
+      },
+      {
+        "path": "/protocol/error/message",
+        "equals": "CLI output must be JSON Lines"
+      },
+      {
+        "path": "/protocolTypes",
+        "length": 2,
+        "each": [
+          {
+            "path": "/ok",
+            "equals": false
+          },
+          {
+            "path": "/stderr",
+            "equals": ""
+          },
+          {
+            "path": "/exitCode",
+            "equals": 0
+          },
+          {
+            "path": "/error/code",
+            "equals": "invalid_protocol"
+          },
+          {
+            "path": "/error/message",
+            "equals": "Unsupported CLI protocol version"
+          },
+          {
+            "path": "/value",
+            "absent": true
+          }
+        ]
+      },
+      {
+        "path": "/protocolTypes/0/stdout",
+        "equals": "{\"protocol\":true,\"message\":\"invalid\"}"
+      },
+      {
+        "path": "/protocolTypes/1/stdout",
+        "equals": "{\"protocol\":false,\"message\":\"invalid\"}"
+      },
+      {
+        "path": "/protocolNull/ok",
+        "equals": false
+      },
+      {
+        "path": "/protocolNull/stdout",
+        "equals": "{\"protocol\":null,\"message\":\"invalid\"}"
+      },
+      {
+        "path": "/protocolNull/error/code",
+        "equals": "invalid_protocol"
+      },
+      {
+        "path": "/protocolNull/error/message",
+        "equals": "Unsupported CLI protocol version"
+      },
+      {
+        "path": "/protocolScalars",
+        "length": 5,
+        "each": [
+          {
+            "path": "/ok",
+            "equals": false
+          },
+          {
+            "path": "/stderr",
+            "equals": ""
+          },
+          {
+            "path": "/exitCode",
+            "equals": 0
+          },
+          {
+            "path": "/error/code",
+            "equals": "invalid_protocol"
+          },
+          {
+            "path": "/error/message",
+            "equals": "CLI output must be JSON Lines"
+          },
+          {
+            "path": "/value",
+            "absent": true
+          }
+        ]
+      },
+      {
+        "path": "/protocolScalars/0/stdout",
+        "equals": "true"
+      },
+      {
+        "path": "/protocolScalars/1/stdout",
+        "equals": "false"
+      },
+      {
+        "path": "/protocolScalars/2/stdout",
+        "equals": "null"
+      },
+      {
+        "path": "/protocolScalars/3/stdout",
+        "equals": "1"
+      },
+      {
+        "path": "/protocolScalars/4/stdout",
+        "equals": "[]"
+      },
+      {
+        "path": "/protocolEnvelope/ok",
+        "equals": false
+      },
+      {
+        "path": "/protocolEnvelope/error/code",
+        "equals": "invalid_protocol"
+      },
+      {
+        "path": "/protocolEnvelope/error/message",
+        "equals": "CLI envelope has no boolean ok"
+      },
+      {
+        "path": "/protocolEvents/ok",
+        "equals": true
+      },
+      {
+        "path": "/protocolEvents/events",
+        "length": 1
+      },
+      {
+        "path": "/protocolEvents/value/marker",
+        "equals": 1
+      },
+      {
+        "path": "/protocolFailure/ok",
+        "equals": false
+      },
+      {
+        "path": "/protocolFailure/stdout",
+        "equals": ""
+      },
+      {
+        "path": "/protocolFailure/exitCode",
+        "equals": 2
+      },
+      {
+        "path": "/protocolFailure/error/code",
+        "equals": "invalid_arguments"
+      },
+      {
+        "path": "/download/ok",
+        "equals": true
+      },
+      {
+        "path": "/download/value/quantization",
+        "equals": "q4f16"
+      },
+      {
+        "path": "/synthesize/ok",
+        "equals": true
+      },
+      {
+        "path": "/synthesize/value/status",
+        "equals": "completed"
+      },
+      {
+        "path": "/synthesize/value/audio/sample_rate",
+        "equals": 24000
+      },
+      {
+        "path": "/synthesize/value/audio/channels",
+        "equals": 1
+      },
+      {
+        "path": "/synthesize/value/audio/format",
+        "equals": "wav"
+      },
+      {
+        "path": "/synthesize/value/model/revision",
+        "equals": "d21799bd0354adb85e348b8a0442a8405110a2cf"
+      },
+      {
+        "path": "/synthesize/value/model/quantization",
+        "equals": "q4f16"
+      },
+      {
+        "path": "/synthesize/value/text/characters",
+        "equals": 29
+      },
+      {
+        "path": "/synthesize/value/text/chunks",
+        "equals": 1
+      },
+      {
+        "path": "/synthesize/value/voice/name",
+        "equals": "reference tone.wav"
+      },
+      {
+        "path": "/semantics/durationMsPlausible",
+        "equals": true
+      },
+      {
+        "path": "/semantics/sampleRateHeld",
+        "equals": true
+      },
+      {
+        "path": "/semantics/pathMatches",
+        "equals": true
+      },
+      {
+        "path": "/semantics/sizePlausible",
+        "equals": true
+      },
+      {
+        "path": "/synthesisAudio/exists",
+        "equals": true
+      },
+      {
+        "path": "/synthesisAudio/header",
+        "equals": "RIFF"
+      },
+      {
+        "path": "/missingVoice/ok",
+        "equals": false
+      },
+      {
+        "path": "/missingVoice/error/code",
+        "equals": "reference_voice_required"
+      },
+      {
+        "path": "/badQuantization/ok",
+        "equals": false
+      },
+      {
+        "path": "/badQuantization/error/code",
+        "equals": "unsupported_quantization"
+      },
+      {
+        "path": "/badRequest/ok",
+        "equals": false
+      },
+      {
+        "path": "/badRequest/error/code",
+        "equals": "invalid_request"
+      },
+      {
+        "path": "/badRequest/error/field",
+        "equals": "text"
+      }
     ]
   },
   "execution": {
-    "successPaths": ["/fileArgument", "/folderArgument", "/renamedExecutable"],
+    "successPaths": [
+      "/fileArgument",
+      "/folderArgument",
+      "/renamedExecutable"
+    ],
     "assertions": [
-      {"path": "/renamedExecutable", "equals": {"ok": true, "stdout": "{\"protocol\":1,\"version\":\"0.1.0\"}\n", "stderr": "", "exitCode": 0}},
-      {"path": "/missing/ok", "equals": false},
-      {"path": "/missing/error/code", "equals": "missing_executable"},
-      {"path": "/missing/exitCode", "absent": true},
-      {"path": "/unsupported/ok", "equals": false},
-      {"path": "/unsupported/error/code", "equals": "unsupported_architecture"},
-      {"path": "/unsupported/exitCode", "absent": true},
-      {"path": "/launch/ok", "equals": false},
-      {"path": "/launch/error/code", "equals": "launch_failed"},
-      {"path": "/launch/exitCode", "absent": true},
-      {"path": "/rejectedArguments", "length": 9, "each": [
-        {"path": "/result", "equals": {"ok": false, "error": {"code": "invalid_argument", "message": "Arguments must be Text, File or Folder"}}}
-      ]},
-      {"path": "/rejectedNul", "length": 3, "each": [
-        {"path": "", "equals": {"ok": false, "error": {"code": "invalid_argument", "message": "NUL is not permitted in process arguments"}}}
-      ]},
-      {"path": "/missingFile", "equals": {"ok": false, "error": {"code": "invalid_argument", "message": "Executable File and arguments Collection are required"}}},
-      {"path": "/missingArguments", "equals": {"ok": false, "error": {"code": "invalid_argument", "message": "Executable File and arguments Collection are required"}}}
+      {
+        "path": "/renamedExecutable/ok",
+        "equals": true
+      },
+      {
+        "path": "/renamedExecutable/stdout",
+        "equals": "{\"protocol\":1,\"version\":\"0.1.0\"}\n"
+      },
+      {
+        "path": "/renamedExecutable/stderr",
+        "equals": ""
+      },
+      {
+        "path": "/renamedExecutable/exitCode",
+        "equals": 0
+      },
+      {
+        "path": "/missing/ok",
+        "equals": false
+      },
+      {
+        "path": "/missing/error/code",
+        "equals": "missing_executable"
+      },
+      {
+        "path": "/missing/exitCode",
+        "absent": true
+      },
+      {
+        "path": "/unsupported/ok",
+        "equals": false
+      },
+      {
+        "path": "/unsupported/error/code",
+        "equals": "unsupported_architecture"
+      },
+      {
+        "path": "/unsupported/exitCode",
+        "absent": true
+      },
+      {
+        "path": "/launch/ok",
+        "equals": false
+      },
+      {
+        "path": "/launch/error/code",
+        "equals": "launch_failed"
+      },
+      {
+        "path": "/launch/exitCode",
+        "absent": true
+      },
+      {
+        "path": "/rejectedArguments",
+        "length": 9,
+        "each": [
+          {
+            "path": "/result",
+            "equals": {
+              "ok": false,
+              "error": {
+                "code": "invalid_argument",
+                "message": "Arguments must be Text, File or Folder"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "path": "/rejectedNul",
+        "length": 3,
+        "each": [
+          {
+            "path": "",
+            "equals": {
+              "ok": false,
+              "error": {
+                "code": "invalid_argument",
+                "message": "NUL is not permitted in process arguments"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "path": "/missingFile",
+        "equals": {
+          "ok": false,
+          "error": {
+            "code": "invalid_argument",
+            "message": "Executable File and arguments Collection are required"
+          }
+        }
+      },
+      {
+        "path": "/missingArguments",
+        "equals": {
+          "ok": false,
+          "error": {
+            "code": "invalid_argument",
+            "message": "Executable File and arguments Collection are required"
+          }
+        }
+      }
     ]
   }
 }

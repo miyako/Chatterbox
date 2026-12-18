@@ -1,8 +1,8 @@
 {
-  "name": "4d-component-template",
+  "name": "Chatterbox",
   "version": "0.1.0",
   "private": true,
-  "description": "Deterministic UTF-8 greeting example",
+  "description": "Text-to-speech synthesis of English text with zero-shot reference-voice conditioning using the pinned ResembleAI/chatterbox-turbo-ONNX model",
   "license": "MIT",
   "tool": {
     "platform": "macos",

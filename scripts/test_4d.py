@@ -158,6 +158,33 @@ def _read_json(path):
                       parse_constant=invalid_constant)
 
 
+def _write_reference_tone(path, seconds=2.0, sample_rate=24000):
+    """Write a deterministic synthetic reference WAV for the zero-shot voice.
+
+    The fixture must not redistribute a recorded voice, so the reference is a
+    120/240/360 Hz harmonic tone. It is generated here rather than in 4D because
+    the interpreted language exposes no offset blob writes, and the host test
+    still exercises real 4D file/path handling by passing the path in.
+    """
+    import math
+    import struct
+    import wave
+
+    frames = bytearray()
+    count = int(round(seconds * sample_rate))
+    for index in range(count):
+        phase = 2 * math.pi * 120 * index / sample_rate
+        value = round(8200 * math.sin(phase) + 3900 * math.sin(2 * phase)
+                      + 2000 * math.sin(3 * phase))
+        frames += struct.pack("<h", max(-32768, min(32767, value)))
+    with wave.open(str(path), "wb") as handle:
+        handle.setnchannels(1)
+        handle.setsampwidth(2)
+        handle.setframerate(sample_rate)
+        handle.writeframes(bytes(frames))
+    return path
+
+
 def _no_symlinks(path, recursive=True):
     path = Path(path).absolute()
     if any(parent.is_symlink() for parent in (path, *path.parents)):
@@ -218,13 +245,15 @@ def test_4d(root, tool4d, component=None):
         executable.chmod(0o755)
         request = host / (_host_path_prefix("host request") + ".json")
         staged_output = host / (_host_path_prefix("host status") + ".json")
+        voice = _write_reference_tone(host / "reference tone.wav")
         request.write_text(json.dumps({"status": str(staged_output),
                                       "expectCompiled": component is not None,
-                                      "executable": str(executable)}, ensure_ascii=False) + "\n",
+                                      "executable": str(executable),
+                                      "voice": str(voice)}, ensure_ascii=False) + "\n",
                            encoding="utf-8")
         subprocess.run([str(Path(tool4d).resolve()), str(host / "Project" / "Host.4DProject"),
                         "--skip-onstartup", "--startup-method=Smoke", "--dataless",
-                        "--user-param=" + str(request)], check=True, timeout=120)
+                        "--user-param=" + str(request)], check=True, timeout=1800)
         _no_symlinks(staged_output, recursive=False)
         if not staged_output.is_file() or staged_output.is_symlink():
             raise ValueError("tool4d did not write host-status.json; host execution is unverified")
