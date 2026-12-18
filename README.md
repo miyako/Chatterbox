@@ -152,7 +152,7 @@ class converts them, never builds a shell command and never touches `PATH`.
 | --- | --- |
 | 4D | Project compatibility 2060 (4D 20.7 LTS); Dependency Manager GitHub support 20 R6+ |
 | macOS | macOS 12+, universal (Apple Silicon + Intel), statically linked ONNX Runtime |
-| Windows | Windows 10+, **x64 only**; pass `"Windows-x64"` explicitly, Windows ARM64 is not supported |
+| Windows | Windows 10+, **x64 only**; pass `"Windows-x64"` explicitly, Windows ARM64 is not supported. The bundled executable needs the Microsoft Visual C++ 2015-2022 Redistributable (x64) |
 | Disk | 566 MB (`q4f16`) to 3.3 GB (`fp32`) per downloaded quantization, plus outputs |
 | Memory | About 1.5 GB resident while synthesizing with `q4f16` |
 | Audio output | Any CoreAudio/WASAPI output device for `streaming` and `playback` |
@@ -170,7 +170,7 @@ Chatterbox.4dbase/
     _CLI.4dm                    resolves Resources/bin and validates the target
     _Process.4dm                quoting, SystemWorker, timeouts, exit status
   Resources/bin/macOS/chatterbox-tts         universal, statically linked
-  Resources/bin/Windows/chatterbox-tts.exe   x64, static CRT
+  Resources/bin/Windows/chatterbox-tts.exe   x64, static ONNX Runtime (/MD CRT)
 ```
 
 `TTS` writes a temporary JSON request, runs

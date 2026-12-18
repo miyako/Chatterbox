@@ -10,6 +10,13 @@ Runtime 1.31.0, which is distributed under the MIT license
 (`ONNXRuntime-LICENSE-MIT.txt`). The Rust standard library notice is
 `Rust-LICENSE-MIT.txt`.
 
+The macOS binary links its C/C++ runtime statically. The Windows binaries link
+ONNX Runtime statically but use the dynamic MSVC C/C++ runtime
+(`VCRUNTIME140.dll`, `MSVCP140.dll` from the Microsoft Visual C++ 2015-2022
+Redistributable), because the prebuilt static ONNX Runtime archives are
+compiled against it; these Microsoft runtime DLLs are neither modified nor
+redistributed here.
+
 Crates linked into the executable (all MIT/Apache-2.0) include `ort`/`ort-sys`,
 `tokenizers`, `serde`/`serde_json`, `clap`, `ureq`, `cpal`, `hound`, `sha2`,
 `half` and `memmap2`. Their license texts are available in each crate's package

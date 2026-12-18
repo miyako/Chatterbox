@@ -1,10 +1,14 @@
-# Static linkage policy for both released platforms.
+# ONNX Runtime is linked statically on every platform, so the CLI ships as a
+# single executable with no onnxruntime.dll.
 #
-# Rust links its own runtime statically on Apple targets; the Windows targets
-# additionally need the static MSVC C runtime so the CLI does not depend on a
-# separately installed `vcruntime140.dll`.
-[target.x86_64-pc-windows-msvc]
-rustflags = ["-C", "target-feature=+crt-static"]
-
+# The prebuilt static ONNX Runtime archives are compiled against the dynamic
+# MSVC C runtime (/MD), so the Windows targets must not enable `+crt-static`:
+# mixing them yields `LNK2001: unresolved external symbol __imp_strtol`. The
+# Windows executables therefore import VCRUNTIME140.dll and MSVCP140.dll from
+# the Microsoft Visual C++ 2015-2022 Redistributable, which is a documented
+# prerequisite (see README "Requirements").
 [target.aarch64-pc-windows-msvc]
-rustflags = ["-C", "target-feature=+crt-static"]
+rustflags = []
+
+[target.x86_64-pc-windows-msvc]
+rustflags = []
