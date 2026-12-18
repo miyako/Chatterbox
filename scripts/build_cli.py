@@ -9,7 +9,7 @@ import re
 import shutil
 import subprocess
 
-from ci_config import CLI_TARGETS, ROOT, load_config
+from ci_config import ROOT, TARGETS, load_config
 from build_provenance import record, source_digest
 
 
@@ -28,8 +28,6 @@ def native_target():
         if os.environ.get("PROCESSOR_ARCHITEW6432", "").lower() in ("arm64", "aarch64"):
             raise ValueError("Windows ARM emulation is not a native x64 build host")
         return "windows-x64"
-    if system == "Windows" and architecture == "arm64":
-        return "windows-arm64"
     raise ValueError(f"unsupported native host: {system}/{machine}")
 
 
@@ -89,7 +87,7 @@ def build(root, target, language=None, cross=False):
     root = Path(root).resolve()
     config = load_config(root, initialized=True, repository=os.environ.get("GITHUB_REPOSITORY"))
     native = native_target()
-    if target not in CLI_TARGETS or (native != target and not cross):
+    if target not in TARGETS or (native != target and not cross):
         raise ValueError("requested target does not match the native host architecture")
     selected = config["language"]
     if cross and (selected != "go" or not native.startswith("macos-")):
@@ -171,7 +169,7 @@ def build(root, target, language=None, cross=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target", required=True, choices=CLI_TARGETS)
+    parser.add_argument("--target", required=True, choices=TARGETS)
     parser.add_argument("--language", choices=("go", "rust", "cpp"))
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--cross", action="store_true", help="Go on macOS only; foreign binaries are build-only")

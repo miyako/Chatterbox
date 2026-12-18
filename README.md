@@ -236,7 +236,7 @@ python3 -m pip install -r tooling/requirements-workflow.txt   # YAML validator
 python3 scripts/workflow_contract.py --root .                  # offline contract check
 python3 scripts/doctor.py --root .                             # tools/platform report
 python3 -m unittest discover -s tests -v                       # Python + native CLI tests
-python3 scripts/build_cli.py --root . --target macos-arm64     # or macos-x64, windows-x64, windows-arm64
+python3 scripts/build_cli.py --root . --target macos-arm64     # or macos-x64, windows-x64
 python3 scripts/ci_config.py download-tool4d --root .          # free headless 4D 20.7
 python3 scripts/accept_local.py --root . --repository miyako/Chatterbox \
   --tool4d .tools/tool4d.app/Contents/MacOS/tool4d
@@ -257,8 +257,12 @@ Build publishes `Chatterbox.zip` after downloading and re-verifying every native
 artifact, compiling, and loading the unpacked package in a real 4D host.
 
 The CLI itself is released separately from the component (assets
-`chatterbox-tts-cli-macos-universal.zip`, `-windows-x64.zip`, `-windows-arm.zip`),
-built by CI and published manually from those artifacts.
+`chatterbox-tts-cli-macos-universal.zip` and `-windows-x64.zip`), built by CI and
+published manually from those artifacts. ONNX Runtime 1.22 is the newest release
+that still ships a macOS x86_64 build, which is why that version is pinned; it is
+also the reason there is no Windows ARM64 CLI asset (that runtime prints a
+cpuinfo diagnostic on Snapdragon hosts, which would corrupt the stderr
+protocol).
 
 ### Optional signing/notarization
 
