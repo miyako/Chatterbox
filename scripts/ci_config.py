@@ -118,6 +118,9 @@ def assemble(root=ROOT):
     for arch in ("x86_64", "arm64"):
         subprocess.run(["lipo", str(mac), "-verify_arch", arch], check=True)
     mac.chmod(0o755)
+    from ort_runtime import declared, stage as stage_runtime
+    if declared(root):
+        stage_runtime(root, mac.parent)
     shutil.copyfile(inputs[2], windows)
     windows.chmod(0o755)
     from generate_icons import generate as copy_icons

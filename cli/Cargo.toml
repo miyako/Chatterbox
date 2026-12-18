@@ -8,7 +8,7 @@ description = "Chatterbox Turbo text-to-speech CLI"
 license = "MIT"
 
 [dependencies]
-ort = { version = "=2.0.0-rc.10", features = ["half"] }
+ort = { version = "=2.0.0-rc.13", features = ["half"] }
 tokenizers = "=0.22.1"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.145"
@@ -17,6 +17,13 @@ sha2 = "0.10.9"
 half = "2.7.1"
 ureq = { version = "=3.1.4", default-features = false, features = ["rustls"] }
 cpal = "0.18.0"
+
+# ONNX Runtime 1.31 is statically linked on Windows. macOS uses the bundled
+# universal libonnxruntime.dylib (ORT 1.29) instead: Microsoft stopped shipping
+# x86_64 macOS builds after 1.22, and only 1.29+ provides the
+# GatherBlockQuantized kernels the q4 models need.
+[target.'cfg(target_os = "macos")'.dependencies]
+ort = { version = "=2.0.0-rc.13", features = ["half", "load-dynamic"] }
 
 [profile.release]
 opt-level = 3

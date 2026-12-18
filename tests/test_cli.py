@@ -12,10 +12,13 @@ from pathlib import Path
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import ort_runtime as runtime  # noqa: E402
 REVISION = "d21799bd0354adb85e348b8a0442a8405110a2cf"
 QUANTIZATIONS = {"fp16": 1664664315, "fp32": 3322678903, "q4": 724921295,
                  "q4f16": 565370537, "q8": 1123739879}
@@ -74,6 +77,10 @@ class CLITests(unittest.TestCase):
         execution.mkdir()
         cls.executable = execution / executable_name
         shutil.copy2(built, cls.executable)
+        if os.name != "nt":
+            # The macOS CLI loads the pinned universal ONNX Runtime beside itself.
+            shutil.copy2(runtime.ensure(ROOT), execution / runtime.NAME)
+            (execution / runtime.NAME).chmod(0o755)
         cls.workspace = root
 
     def run_cli(self, arguments, timeout=120, cwd=None):

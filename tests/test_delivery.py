@@ -194,6 +194,31 @@ class DeliveryTests(unittest.TestCase):
         for name in ("logo.png", "logo.svg"):
             self.assertEqual((destination.parent / name).read_bytes(), (ROOT / "assets" / name).read_bytes())
 
+    def test_declared_macos_runtime_pin_is_required_and_hashed(self):
+        import ort_runtime
+        binary = synthetic_universal()
+        self.write_config()
+        config = json.loads((self.root / "package.json").read_text())
+        config["runtime"] = {"macOS": {}}
+        (self.root / "package.json").write_text(json.dumps(config), encoding="utf-8")
+        descriptor = {
+            "version": "1.29.0",
+            "url": "https://raw.githubusercontent.com/miyako/onnx-genai/" + "0" * 40
+                   + "/cpp/macOS/libonnxruntime.dylib",
+            "sha256": hashlib.sha256(binary).hexdigest(),
+            "commit": "0" * 40,
+        }
+        runtime = self.mac.parent / ort_runtime.NAME
+        with patch.object(ort_runtime, "spec", return_value=descriptor):
+            with self.assertRaisesRegex(ValueError, "missing regular ONNX Runtime library"):
+                package_component.validate_resources(self.component, "example-cli", self.root)
+            runtime.write_bytes(binary[:64])
+            with self.assertRaisesRegex(ValueError, "pinned SHA256"):
+                package_component.validate_resources(self.component, "example-cli", self.root)
+            runtime.write_bytes(binary)
+            package_component.validate_resources(self.component, "example-cli", self.root)
+            package_component.validate_resources(self.component, "example-cli")
+
     def test_all_languages_preserve_repository_release_asset_identity(self):
         for language in ("go", "rust", "cpp"):
             self.config["language"] = language

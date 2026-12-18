@@ -10,6 +10,8 @@ import zipfile
 
 from build_provenance import commit, sha256, source_digest
 from ci_config import ROOT, TARGETS, load_config
+import ort_runtime
+from ort_runtime import NAME as RUNTIME_NAME
 from release_ref import create_tag as create_release_tag, verify as verify_tag
 from sign_release import release_policies, submission_uuid
 from test_4d import _read_json, validate_status
@@ -148,12 +150,16 @@ def verify_signing_proof(root, config, revision, compile_input, unsigned_hash, a
         raise ValueError("signing proof requires verified CLI and native Libraries")
     paths = [entry["path"] for entry in signed]
     cli = "Resources/bin/macOS/" + config["cli"]
+    required = {cli, "Libraries/lib4d-arm64.dylib"}
+    if ort_runtime.declared(root):
+        required.add("Resources/bin/macOS/" + RUNTIME_NAME)
+    executable_paths = {cli, "Resources/bin/macOS/" + RUNTIME_NAME}
     if (len(set(paths)) != len(paths)
-            or not {cli, "Libraries/lib4d-arm64.dylib"} <= set(paths)
-            or any(path != cli and (not path.startswith("Libraries/")
+            or not required <= set(paths)
+            or any(path not in executable_paths and (not path.startswith("Libraries/")
                    or any(token in ("", ".", "..") for token in path.split("/"))
                    or "\\" in path or ":" in path) for path in paths)):
-        raise ValueError("signing proof paths must identify the configured CLI and native Libraries")
+        raise ValueError("signing proof paths must identify the configured CLI, native Libraries and bundled runtime")
     return proof
 
 

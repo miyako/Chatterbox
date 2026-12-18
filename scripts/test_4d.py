@@ -10,6 +10,8 @@ import sys
 import shutil
 import uuid
 
+import ort_runtime
+
 
 def _pointer(value, path):
     if not isinstance(path, str) or (path and not path.startswith("/")):
@@ -243,6 +245,12 @@ def test_4d(root, tool4d, component=None):
         executable = host / (_host_path_prefix("renamed executable") + (".exe" if os.name == "nt" else ""))
         shutil.copy2(native, executable)
         executable.chmod(0o755)
+        if os.name != "nt":
+            # The macOS CLI loads ONNX Runtime from its own directory, so the
+            # renamed probe copy needs the pinned library beside it.
+            runtime = native.parent / ort_runtime.NAME
+            if runtime.is_file() and not runtime.is_symlink():
+                shutil.copy2(runtime, executable.parent / runtime.name)
         request = host / (_host_path_prefix("host request") + ".json")
         staged_output = host / (_host_path_prefix("host status") + ".json")
         voice = _write_reference_tone(host / "reference tone.wav")

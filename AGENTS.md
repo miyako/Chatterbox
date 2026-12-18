@@ -422,6 +422,25 @@ exactly one input file"). Create with
 `lipo -create <intel-file> <arm-file> -output <universal-file>`.
 Check native dynamic dependencies and preserve executable ZIP modes.
 
+### Platform dependency adaptation: macOS ONNX Runtime
+
+Windows links ONNX Runtime 1.28 statically through `ort-sys` 2.0.0-rc.13, so the
+asset is one executable with the documented dynamic MSVC C runtime. macOS cannot
+do that: Microsoft published no macOS x86_64 runtime after 1.22, and only 1.25+
+provides `GatherBlockQuantized`, which the pinned q4 model graphs require. The
+universal CLI therefore builds with `ort`'s `load-dynamic` feature and loads
+`libonnxruntime.dylib` from its own directory.
+
+`package.json.runtime.macOS` is the pin: an exact commit-SHA HTTPS URL, a SHA256
+digest and the ONNX Runtime version named in the notices. `scripts/ort_runtime.py`
+downloads and verifies it (host allowlist, size cap, universal Intel + ARM
+Mach-O check), `build_cli.py` stages it beside each macOS build, `ci_config.py
+assemble` copies it into `Resources/bin/macOS/`, `package_component.py` refuses a
+package without the pinned library and marks it executable, `sign_release.py`
+signs it with the CLI and native Libraries, and `release_assets.py` requires it
+in the signing proof. The macOS CLI release asset must contain both the
+executable and the dylib; a renamed or relocated copy needs the dylib beside it.
+
 ### Optional local orchestration, not a release shortcut
 
 ```sh

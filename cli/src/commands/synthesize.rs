@@ -18,19 +18,54 @@ use crate::voice::VoiceRegistry;
 use crate::wav;
 
 /// Starts the process-wide ONNX Runtime environment exactly once.
+///
+/// `false` only means another caller committed the environment first, which
+/// keeps this function safe to call for every command.
 pub fn environment() -> Result<()> {
-    static STARTED: OnceLock<std::result::Result<(), String>> = OnceLock::new();
-    let outcome = STARTED.get_or_init(|| {
-        ort::init()
-            .with_name("chatterbox-tts")
-            .commit()
-            .map(|_| ())
-            .map_err(|error| format!("cannot start ONNX Runtime: {error}"))
-    });
-    match outcome {
-        Ok(()) => Ok(()),
-        Err(message) => Err(CliError::runtime("backend_error", message.clone())),
+    static STARTED: OnceLock<bool> = OnceLock::new();
+    let _ = *STARTED.get_or_init(|| start().with_name("chatterbox-tts").commit());
+    Ok(())
+}
+
+/// Selects how ONNX Runtime is initialized on this platform.
+#[cfg(target_os = "macos")]
+fn start() -> ort::environment::EnvironmentBuilder {
+    let path = runtime_path();
+    match ort::init_from(&path) {
+        Ok(builder) => builder,
+        Err(error) => {
+            diagnostics(&path, &error);
+            std::process::exit(1);
+        }
     }
+}
+
+#[cfg(target_os = "macos")]
+fn runtime_path() -> std::path::PathBuf {
+    if let Some(explicit) = std::env::var_os("CHATTERBOX_ONNXRUNTIME") {
+        return std::path::PathBuf::from(explicit);
+    }
+    let beside = std::env::current_exe()
+        .ok()
+        .and_then(|executable| executable.parent().map(|parent| parent.join("libonnxruntime.dylib")));
+    beside.unwrap_or_else(|| std::path::PathBuf::from("libonnxruntime.dylib"))
+}
+
+/// Reports a dynamic ONNX Runtime loading failure in the protocol envelope.
+#[cfg(target_os = "macos")]
+fn diagnostics(path: &std::path::Path, error: &dyn std::fmt::Display) -> ! {
+    let failure = CliError::runtime(
+        "backend_error",
+        format!("cannot load ONNX Runtime from {}: {error}", path.display()),
+    );
+    eprint!("{}", failure.envelope());
+    std::process::exit(1);
+}
+
+/// Selects how ONNX Runtime is initialized on this platform.
+#[cfg(not(target_os = "macos"))]
+fn start() -> ort::environment::EnvironmentBuilder {
+    ort::init()
 }
 
 /// Build a request object from command-line flags (or from `--request`).

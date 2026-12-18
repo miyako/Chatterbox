@@ -39,12 +39,15 @@ def write_zip(stream, entries):
             archive.writestr(info, content, compresslevel=9)
 
 
-def validate_resources(component, cli):
+def validate_resources(component, cli, root=None):
+    from ort_runtime import NAME as runtime_name, declared, verify as verify_runtime
     mac = component / "Resources" / "bin" / "macOS" / cli
     windows = component / "Resources" / "bin" / "Windows" / (cli + ".exe")
     for path in (mac, windows):
         if not path.is_file() or path.is_symlink():
             raise ValueError(f"missing regular native resource: {path}")
+    if root is not None and declared(root):
+        verify_runtime(mac.parent / runtime_name)
     data = mac.read_bytes()
     if len(data) < 8 or data[:4] not in (b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf"):
         raise ValueError("macOS resource must be a universal Mach-O")
@@ -172,7 +175,7 @@ def package(root=ROOT, *, repository=None, tag=None, language=None, allow_input_
     component = root / "component" / config["repository"]
     if component.is_symlink() or component.parent.is_symlink():
         raise ValueError("component directories must not be symlinks")
-    validate_resources(component, config["cli"])
+    validate_resources(component, config["cli"], root)
     if config["language"] in RUNTIME_NOTICES:
         notice = component / "Resources/licenses" / RUNTIME_NOTICES[config["language"]]
         if not notice.is_file() or notice.is_symlink() or not notice.read_bytes().strip():
@@ -219,11 +222,13 @@ def package(root=ROOT, *, repository=None, tag=None, language=None, allow_input_
     if any(path.is_symlink() for path in [destination, *destination.parents]):
         raise ValueError("package destination must not traverse symlinks")
     destination.parent.mkdir(parents=True, exist_ok=True)
+    from ort_runtime import NAME as runtime_name
     entries = [(prefix + config["repository"] + ".4DZ", packed.getvalue(), 0o644)]
     for name, path in files:
         if name.startswith("Project/"):
             continue
         executable = name in (f"Resources/bin/macOS/{config['cli']}",
+                              f"Resources/bin/macOS/{runtime_name}",
                               f"Resources/bin/Windows/{config['cli']}.exe")
         library = name.startswith("Libraries/") and path.stat().st_mode & 0o111
         entries.append((prefix + name, path.read_bytes(), 0o755 if executable or library else 0o644))

@@ -11,5 +11,14 @@
     "build": "101905",
     "arch": "arm",
     "sha256": "40a5d177a4f73165f52abf6ec8000249d81411c41353ccf258cece8e74639261"
+  },
+  "runtime": {
+    "macOS": {
+      "version": "1.29.0",
+      "file": "libonnxruntime.dylib",
+      "url": "https://raw.githubusercontent.com/miyako/onnx-genai/1852ee6b80d0b8eec778edb52f01c3b1ed99d067/cpp/macOS/libonnxruntime.dylib",
+      "sha256": "3e9d5b13b189fef5178872df481f8719206e61027b20a21f3d784ae792c31a8b",
+      "license": "MIT"
+    }
   }
 }

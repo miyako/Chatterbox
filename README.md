@@ -151,7 +151,7 @@ class converts them, never builds a shell command and never touches `PATH`.
 | Surface | Specification |
 | --- | --- |
 | 4D | Project compatibility 2060 (4D 20.7 LTS); Dependency Manager GitHub support 20 R6+ |
-| macOS | macOS 12+, universal (Apple Silicon + Intel), statically linked ONNX Runtime |
+| macOS | macOS 12+, universal (Apple Silicon + Intel). The CLI ships with `Resources/bin/macOS/libonnxruntime.dylib`, which must stay beside the executable |
 | Windows | Windows 10+, **x64 only**; pass `"Windows-x64"` explicitly, Windows ARM64 is not supported. The bundled executable needs the Microsoft Visual C++ 2015-2022 Redistributable (x64) |
 | Disk | 566 MB (`q4f16`) to 3.3 GB (`fp32`) per downloaded quantization, plus outputs |
 | Memory | About 1.5 GB resident while synthesizing with `q4f16` |
@@ -169,7 +169,8 @@ Chatterbox.4dbase/
     TTS.4dm                     the public feature API (cs.Chatterbox.TTS)
     _CLI.4dm                    resolves Resources/bin and validates the target
     _Process.4dm                quoting, SystemWorker, timeouts, exit status
-  Resources/bin/macOS/chatterbox-tts         universal, statically linked
+  Resources/bin/macOS/chatterbox-tts         universal, uses the adjacent dylib
+  Resources/bin/macOS/libonnxruntime.dylib   ONNX Runtime 1.29, universal
   Resources/bin/Windows/chatterbox-tts.exe   x64, static ONNX Runtime (/MD CRT)
 ```
 
@@ -208,6 +209,9 @@ stream, so the 4D class needs no text scraping. Diagnostics go to stderr.
 * **Antivirus latency on Windows** — the executable is a single 40–80 MB static
   binary; add the component folder to the scanner's exclusions if first launch
   is slow.
+* **`backend_error` naming `libonnxruntime.dylib`** — the macOS CLI loads ONNX
+  Runtime from its own directory. Keep the dylib beside the executable when
+  copying the CLI out of the component.
 
 ## Release versions and Dependency Manager tags
 
@@ -258,11 +262,16 @@ artifact, compiling, and loading the unpacked package in a real 4D host.
 
 The CLI itself is released separately from the component (assets
 `chatterbox-tts-cli-macos-universal.zip` and `-windows-x64.zip`), built by CI and
-published manually from those artifacts. ONNX Runtime 1.22 is the newest release
-that still ships a macOS x86_64 build, which is why that version is pinned; it is
-also the reason there is no Windows ARM64 CLI asset (that runtime prints a
-cpuinfo diagnostic on Snapdragon hosts, which would corrupt the stderr
-protocol).
+published manually from those artifacts.
+
+ONNX Runtime is pinned per platform. Windows links 1.28 statically, so the asset
+is one executable. macOS cannot: Microsoft stopped publishing x86_64 macOS
+runtimes after 1.22, and only 1.25+ carries the `GatherBlockQuantized` kernel the
+pinned q4 model graphs need, so the universal CLI loads the pinned universal
+`libonnxruntime.dylib` (1.29) that `package.json.runtime.macOS` downloads and
+verifies by SHA256, and the macOS assets ship it next to the executable. The
+same gap is why there is no Windows ARM64 CLI asset: ONNX Runtime would print a
+cpuinfo diagnostic on Snapdragon hosts and corrupt the stderr protocol.
 
 ### Optional signing/notarization
 

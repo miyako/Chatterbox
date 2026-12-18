@@ -1,5 +1,8 @@
-# ONNX Runtime is linked statically on every platform, so the CLI ships as a
-# single executable with no onnxruntime.dll.
+# ONNX Runtime is linked statically on Windows, so the CLI ships as a single
+# executable with no onnxruntime.dll. macOS loads the bundled universal
+# libonnxruntime.dylib instead (`package.json.runtime.macOS`), because Microsoft
+# published no macOS x86_64 runtime after 1.22 and the pinned q4 model graphs
+# need kernels only 1.25+ provides.
 #
 # The prebuilt static ONNX Runtime archives are compiled against the dynamic
 # MSVC C runtime (/MD), so the Windows targets must not enable `+crt-static`:

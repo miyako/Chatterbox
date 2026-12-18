@@ -156,6 +156,11 @@ def build(root, target, language=None, cross=False):
             raise ValueError("CMake did not produce the configured executable")
         shutil.copyfile(built, executable)
     executable.chmod(0o755)
+    if target.startswith("macos-"):
+        # The macOS CLI loads ONNX Runtime from its own directory.
+        from ort_runtime import declared, stage as stage_runtime
+        if declared(root):
+            stage_runtime(root, executable.parent)
     if source_digest(root) != original_digest:
         raise ValueError("CLI inputs changed during build")
     if target == native:

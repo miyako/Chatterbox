@@ -33,6 +33,7 @@ import uuid
 import zipfile
 
 from ci_config import ROOT, SEMVER, load_config
+import ort_runtime
 import package_component
 
 
@@ -514,7 +515,7 @@ def sign_release(root=ROOT, env=None, *, require_apple_signing=False):
         raise SigningError("sign requires the source commit RELEASE_SHA or GITHUB_SHA")
     component = root / "component" / config["repository"]
     package_component.validate_compile(root, component, config["repository"], allow_input_drift=True)
-    package_component.validate_resources(component, config["cli"])
+    package_component.validate_resources(component, config["cli"], root)
     unsigned = root / "dist" / (config["repository"] + ".zip")
     if not unsigned.is_file() or unsigned.is_symlink():
         raise SigningError("fresh unsigned compiled ZIP is required")
@@ -535,9 +536,10 @@ def sign_release(root=ROOT, env=None, *, require_apple_signing=False):
             payload, staged = prepare_payload(root, scratch, config, unsigned)
             before = snapshot(staged)
             mac = staged / "Resources/bin/macOS" / config["cli"]
+            runtime = staged / "Resources/bin/macOS" / ort_runtime.NAME
             libraries = [path for path in sorted((staged / "Libraries").rglob("*"))
                          if path.is_file()]
-            signed = [mac]
+            signed = [mac, runtime] if runtime.is_file() else [mac]
             for path in libraries:
                 try:
                     macho_architectures(path)
@@ -554,7 +556,7 @@ def sign_release(root=ROOT, env=None, *, require_apple_signing=False):
                 signature(commands, path, secrets["NOTARYTOOL_TEAM_ID"],
                           architectures=macho_architectures(path))
             assert_immutable(before, snapshot(staged), relative_paths)
-            package_component.validate_resources(staged, config["cli"])
+            package_component.validate_resources(staged, config["cli"], root)
             dmg = scratch / (config["repository"] + ".dmg")
             commands.run("DMG create", [
                 HDIUTIL, "create", "-srcfolder", payload, "-volname", config["repository"],

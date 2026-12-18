@@ -17,11 +17,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use half::f16;
-use ort::execution_providers::CPUExecutionProvider;
+use ort::session::{Session, SessionOutputs};
 use ort::session::builder::GraphOptimizationLevel;
-use ort::session::{Session, SessionInputValue, SessionOutputs};
-use ort::tensor::Shape;
-use ort::value::{Tensor, TensorRef};
+use ort::session::{SessionInputValue, builder::AutoDevicePolicy};
+use ort::value::{Shape, Tensor, TensorRef};
 
 use crate::error::{CliError, Result};
 use crate::model::{Manifest, ModelPaths};
@@ -135,14 +134,16 @@ impl Engine {
             // CPU only: the graphs mix dynamic shapes with quantization, and the
             // CoreML/CoreML-fp16 providers reject the zero-length slices produced
             // while a clip is conditioned. CPU keeps macOS and Windows identical.
-            let providers = [CPUExecutionProvider::default().build()];
+            let providers = [ort::ep::CPU::default().build()];
             let builder = Session::builder()
                 .map_err(|error| load_error(&path, error))?
                 .with_optimization_level(GraphOptimizationLevel::Level3)
                 .map_err(|error| load_error(&path, error))?
+                .with_auto_device(AutoDevicePolicy::PreferCPU)
+                .map_err(|error| load_error(&path, error))?
                 .with_execution_providers(providers)
                 .map_err(|error| load_error(&path, error))?;
-            let builder = match threads {
+            let mut builder = match threads {
                 Some(count) => builder
                     .with_intra_threads(count)
                     .map_err(|error| load_error(&path, error))?,
@@ -429,7 +430,7 @@ fn refresh<'o>(target: &mut Kv, outputs: &SessionOutputs<'o>, name: &str) -> Res
     Ok(())
 }
 
-fn load_error(path: &Path, error: ort::Error) -> CliError {
+fn load_error<T>(path: &Path, error: ort::Error<T>) -> CliError {
     CliError::runtime(
         "model_load_failed",
         format!("cannot open {}: {error}", path.display()),
