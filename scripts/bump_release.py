@@ -140,7 +140,10 @@ def plan(root, version, repository=None):
         if updates[source] == source_text:
             updates.pop(source)
         count += 1
-    if not count and not (config["language"] == "rust" and 'env!("CARGO_PKG_VERSION")' in source_text):
+    manifest_version = (config["language"] == "rust"
+                        and any('env!("CARGO_PKG_VERSION")' in path.read_text(encoding="utf-8")
+                                for path in sorted(Path("cli/src").rglob("*.rs"))))
+    if not count and not manifest_version:
         raise ValueError(f"missing supported CLI version surface: {source}")
 
     if config["language"] == "rust":
