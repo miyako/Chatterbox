@@ -862,6 +862,13 @@ No automatic tag-push release trigger exists.
 Failed builds leave source metadata unchanged and create no tag/release before
 final asset acceptance. An authorized retry of Build can use the same source
 version when no remote collision exists; it does not require another bump.
+GitHub skips a job when **any transitive** dependency was skipped, not only a
+direct `needs` entry: with Windows Authenticode off, a skipped `windows_sign`
+made `compile` and `publish` skip even though `windows_verify` succeeded through
+`always()`. Build therefore states the gate explicitly
+(`if: always() && needs.<job>.result == 'success' …`) on `compile` and `publish`,
+and `workflow_contract.py` requires exactly that conjunction — a weaker or
+different condition is still a rejection, not an override.
 A failure after tag creation retains the tag and requires explicit inspection;
 never delete/force a tag, overwrite a release or pretend a failed stage passed.
 Do not manually dispatch publication or create a tag without user permission.

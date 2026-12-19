@@ -118,6 +118,28 @@ class WorkflowTests(unittest.TestCase):
                 (self.root / ".github/workflows/ci.yml").write_text(original)
         self.assertEqual(workflow_contract.validate(self.root)["status"], "passed")
 
+    def test_release_jobs_state_the_transitive_success_gate_explicitly(self):
+        # GitHub skips a job when any transitive dependency was skipped, even
+        # when its direct dependencies succeeded through always(); Build must
+        # therefore spell out the gate instead of relying on implicit success().
+        import yaml
+        document = yaml.safe_load((self.root / ".github/workflows/build.yml").read_text())
+        for job_name in ("compile", "publish"):
+            job = document["jobs"][job_name]
+            expected = "always() && " + " && ".join(
+                "needs." + need + ".result == 'success'" for need in job["needs"])
+            self.assertEqual(job["if"], expected)
+        path = self.root / ".github/workflows/build.yml"
+        original = path.read_text()
+        for weak in ("if: always() && needs.preflight.result == 'success' && needs.native.result == 'success'",
+                     "if: always()"):
+            path.write_text(original.replace(
+                "if: always() && needs.preflight.result == 'success' && needs.native.result == 'success' "
+                "&& needs.windows_verify.result == 'success'", weak, 1))
+            with self.assertRaises(ValueError):
+                workflow_contract.validate(self.root)
+            path.write_text(original)
+
     def test_negative_dispatch_and_graph_mutations(self):
         cases = [
             ("ci", lambda d: d["on"].update(push={"tags": ["*"]})),

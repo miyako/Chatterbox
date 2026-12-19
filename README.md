@@ -190,8 +190,8 @@ The executable speaks protocol 1 on both platforms, LF line endings, UTF-8:
 | `chatterbox-tts synthesize --request FILE` | 0 | progress events, then `{"protocol":1,"ok":true,"value":{...}}` |
 | any invalid argument/request | 2 | empty; `{"protocol":1,"error":{...}}` on stderr |
 
-Add `--json`? No: every command already emits exactly one machine-readable
-stream, so the 4D class needs no text scraping. Diagnostics go to stderr.
+Every command already emits exactly one machine-readable stream, so the class
+never scrapes prose; human-readable diagnostics go to stderr.
 
 ## Troubleshooting
 
@@ -206,9 +206,8 @@ stream, so the 4D class needs no text scraping. Diagnostics go to stderr.
   `"macOS-universal"` (or nothing) on macOS.
 * **Garbled or clipped audio** — check the device name reported by `devices()`
   and the `sample_rate` the CLI selected; WAV output is always 24 kHz mono.
-* **Antivirus latency on Windows** — the executable is a single 40–80 MB static
-  binary; add the component folder to the scanner's exclusions if first launch
-  is slow.
+* **Antivirus latency on Windows** — the executable is a single 26 MB binary;
+  add the component folder to the scanner's exclusions if first launch is slow.
 * **`backend_error` naming `libonnxruntime.dylib`** — the macOS CLI loads ONNX
   Runtime from its own directory. Keep the dylib beside the executable when
   copying the CLI out of the component.

@@ -219,8 +219,17 @@ def validate(root=ROOT):
             elif (name, job_name) == ("build", "windows_verify"):
                 permissions = {"contents": "read", "actions": "read"}
             require(job.get("permissions") == permissions, "unexpected job write permission")
-            require(name == "ci" or (job_name in {"windows_sign", "windows_verify"} and "if" in job)
-                    or "if" not in job, "release jobs cannot bypass acceptance")
+            if name != "ci" and job_name in {"compile", "publish"}:
+                # GitHub skips a job whose transitive dependency was skipped,
+                # even when every direct dependency succeeded through
+                # always(). The unsigned multi-platform graph therefore needs
+                # the equivalent gate spelled out; anything else is a bypass.
+                strict = "always() && " + " && ".join(
+                    "needs." + name_of + ".result == 'success'" for name_of in job["needs"])
+                require(job.get("if") == strict, "release jobs must not bypass acceptance")
+            else:
+                require(name == "ci" or (job_name in {"windows_sign", "windows_verify"} and "if" in job)
+                        or "if" not in job, "release jobs cannot bypass acceptance")
             require("continue-on-error" not in job, "job failure bypass prohibited")
             for step in job.get("steps", []):
                 require("continue-on-error" not in step, "step failure bypass prohibited")

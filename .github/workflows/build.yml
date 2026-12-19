@@ -153,6 +153,10 @@ jobs:
 
   compile:
     needs: [preflight, native, windows_verify]
+    # GitHub also skips a job when any transitive dependency was skipped, so an
+    # unsigned run (windows_sign skipped) would never compile. State the same
+    # hard gate explicitly instead of relying on the implicit success().
+    if: always() && needs.preflight.result == 'success' && needs.native.result == 'success' && needs.windows_verify.result == 'success'
     runs-on: macos-26
     env:
       FOURD_ENABLED: ${{ vars.FOURD_ENABLED }}
@@ -228,6 +232,7 @@ jobs:
 
   publish:
     needs: [preflight, compile]
+    if: always() && needs.preflight.result == 'success' && needs.compile.result == 'success'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
