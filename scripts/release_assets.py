@@ -268,20 +268,48 @@ def verify_assets(root, repository, tag, revision, apple_signing=False):
     return [*paths, evidence]
 
 
+def release_notes(tag, apple_signing=False):
+    """Notes written for a 4D developer who is about to install the component."""
+    install = ("Unzip `Chatterbox.4dbase` into the host's `Components/` folder, or "
+               "declare it in the Dependency Manager as `miyako/Chatterbox`, tag `" + tag + "`.")
+    signing = ("The macOS executable and its ONNX Runtime library carry a Developer ID "
+               "signature; the DMG was notarized and stapled before this ZIP was "
+               "repacked from it. " if apple_signing
+               else "This build is unsigned, so macOS may quarantine the download. ")
+    return (
+        "Text to speech inside 4D. This release is the compiled component, with the "
+        "native `chatterbox-tts` executable for macOS (universal) and Windows x64 "
+        "bundled in `Resources/bin/`; no plug-in, Python installation or web service "
+        "is involved, and the Chatterbox Turbo model is downloaded once on the first "
+        "synthesis into a cache folder you choose.\n\n"
+        "**Install**\n\n" + install + "\n\n"
+        "**Call it**\n\n"
+        "```4d\n"
+        "var $tts : cs.Chatterbox.TTS\n"
+        "$tts:=cs.Chatterbox.TTS.new(Choose(Is Windows; \"Windows-x64\"; \"macOS-universal\"))\n"
+        "$result:=$tts.synthesizeToFile(\"Hello from 4D.\"; $voice; $output)\n"
+        "```\n\n"
+        "`doctor()`, `models()`, `downloadModel()`, `voices()`, `devices()` and "
+        "`status()` cover setup and diagnostics; every result is a plain object with "
+        "`ok`, `value`, `events` and `error`. Synthesis blocks the calling process, so "
+        "run long jobs from a worker.\n\n"
+        "**Scope**\n\n"
+        "Compiled for 4D 20.x and later on macOS 11+ and Windows 10+; the model is "
+        "English-only and needs a short reference recording per voice. " + signing +
+        "The exact ZIP in this release passed compiled-host acceptance on macOS "
+        "arm64; native Intel macOS and Windows 4D hosts, and Dependency Manager "
+        "download-and-install, remain separate observations. `Chatterbox.acceptance.json` "
+        "beside the asset binds the archive, source revision, native build manifests "
+        "and host reports. See the repository README for the full API contract.")
+
+
 def publish(root, repository, tag, revision, apple_signing=False, *, create_tag=False):
     assets = verify_assets(root, repository, tag, revision, apple_signing)
     if create_tag:
         create_release_tag(root, repository, tag, revision)
     else:
         verify_tag(root, tag, revision)
-    notes = (
-        "Compiled component with universal macOS and x64 Windows CLI resources. "
-        "Class/method source is excluded; the exact final ZIP passed compiled-host acceptance. "
-        + ("macOS CLI and native libraries are Developer ID signed; the DMG is notarized and stapled. "
-           "The dependency-manager ZIP was repacked from that final mounted DMG. "
-           if apple_signing else "Unsigned release; no Apple credentials were used. ")
-        + "Adjacent acceptance evidence binds the assets, source revision, native manifests and host reports. "
-        "Native Intel/Windows 4D and installed-release download checks remain separate observations.")
+    notes = release_notes(tag, apple_signing)
     subprocess.run(["gh", "release", "create", tag, *(str(path) for path in assets),
                     "--repo", repository, "--verify-tag", "--title", tag, "--notes", notes],
                    cwd=root, check=True)
