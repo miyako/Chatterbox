@@ -268,7 +268,8 @@ is one executable. macOS cannot: Microsoft stopped publishing x86_64 macOS
 runtimes after 1.22, and only 1.25+ carries the `GatherBlockQuantized` kernel the
 pinned q4 model graphs need, so the universal CLI loads the pinned universal
 `libonnxruntime.dylib` (1.29) that `package.json.runtime.macOS` downloads and
-verifies by SHA256, and the macOS assets ship it next to the executable. The
+verifies by SHA256, and the macOS assets ship it next to the executable
+(notarized releases carry the same library plus a codesignature). The
 same gap is why there is no Windows ARM64 CLI asset: ONNX Runtime would print a
 cpuinfo diagnostic on Snapdragon hosts and corrupt the stderr protocol.
 

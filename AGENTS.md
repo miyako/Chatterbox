@@ -443,7 +443,9 @@ Mach-O check), `build_cli.py` stages it beside each macOS build, `ci_config.py
 assemble` copies it into `Resources/bin/macOS/`, `package_component.py` refuses a
 package without the pinned library and marks it executable, `sign_release.py`
 signs it with the CLI and native Libraries, and `release_assets.py` requires it
-in the signing proof. The macOS CLI release asset must contain both the
+in the signing proof. The digest proves the unsigned artifact only: codesigning
+adds a signature to the dylib, so the post-signing validation keeps requiring
+the same regular file instead of re-comparing it with the upstream digest. The macOS CLI release asset must contain both the
 executable and the dylib; a renamed or relocated copy needs the dylib beside it.
 
 ### Optional local orchestration, not a release shortcut

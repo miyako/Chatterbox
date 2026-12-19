@@ -556,7 +556,7 @@ def sign_release(root=ROOT, env=None, *, require_apple_signing=False):
                 signature(commands, path, secrets["NOTARYTOOL_TEAM_ID"],
                           architectures=macho_architectures(path))
             assert_immutable(before, snapshot(staged), relative_paths)
-            package_component.validate_resources(staged, config["cli"], root)
+            package_component.validate_resources(staged, config["cli"], root, signed=True)
             dmg = scratch / (config["repository"] + ".dmg")
             commands.run("DMG create", [
                 HDIUTIL, "create", "-srcfolder", payload, "-volname", config["repository"],

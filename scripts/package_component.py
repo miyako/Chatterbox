@@ -39,7 +39,15 @@ def write_zip(stream, entries):
             archive.writestr(info, content, compresslevel=9)
 
 
-def validate_resources(component, cli, root=None):
+def validate_resources(component, cli, root=None, *, signed=False):
+    """Validate bundled native resources.
+
+    The macOS runtime pin is a digest of the published upstream dylib, so it can
+    only be checked before codesigning: adding a signature changes the bytes.
+    ``signed=True`` therefore requires the same file to be present and regular
+    without comparing it to the upstream digest; the unsigned package is still
+    verified against the pin before any signature is applied.
+    """
     from ort_runtime import NAME as runtime_name, declared, verify as verify_runtime
     mac = component / "Resources" / "bin" / "macOS" / cli
     windows = component / "Resources" / "bin" / "Windows" / (cli + ".exe")
@@ -47,7 +55,12 @@ def validate_resources(component, cli, root=None):
         if not path.is_file() or path.is_symlink():
             raise ValueError(f"missing regular native resource: {path}")
     if root is not None and declared(root):
-        verify_runtime(mac.parent / runtime_name)
+        runtime = mac.parent / runtime_name
+        if signed:
+            if not runtime.is_file() or runtime.is_symlink():
+                raise ValueError(f"missing regular native runtime: {runtime}")
+        else:
+            verify_runtime(runtime)
     data = mac.read_bytes()
     if len(data) < 8 or data[:4] not in (b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf"):
         raise ValueError("macOS resource must be a universal Mach-O")

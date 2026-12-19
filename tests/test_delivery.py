@@ -218,6 +218,15 @@ class DeliveryTests(unittest.TestCase):
             runtime.write_bytes(binary)
             package_component.validate_resources(self.component, "example-cli", self.root)
             package_component.validate_resources(self.component, "example-cli")
+            # Codesigning changes the bytes, so the post-signing check keeps
+            # requiring the file but not the upstream digest.
+            runtime.write_bytes(binary + b"\0" * 32)
+            package_component.validate_resources(self.component, "example-cli", self.root,
+                                                 signed=True)
+            runtime.unlink()
+            with self.assertRaisesRegex(ValueError, "missing regular native runtime"):
+                package_component.validate_resources(self.component, "example-cli", self.root,
+                                                     signed=True)
 
     def test_all_languages_preserve_repository_release_asset_identity(self):
         for language in ("go", "rust", "cpp"):
