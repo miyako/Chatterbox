@@ -52,6 +52,7 @@ Function execute($file : 4D.File; $arguments : Collection; $timeout : Integer)->
 	var $launchErrors : Collection
 	var CLI_LastErrors : Collection
 	var $worker : 4D.SystemWorker
+	var $paused : Integer
 	If ($timeout<=0)
 		$timeout:=30
 	End if
@@ -89,6 +90,15 @@ Function execute($file : 4D.File; $arguments : Collection; $timeout : Integer)->
 	End if
 	$worker.closeInput()
 	$worker.wait()
+	// The engine publishes the termination status just after wait() returns for
+	// a process that exits immediately after its last write. Observe the status
+	// for a bounded moment instead of reporting a completed command as killed;
+	// a process that really was terminated or timed out stays Null.
+	$paused:=0
+	While (($worker.exitCode=Null) & ($paused<20))
+		DELAY PROCESS(Current process; 6)
+		$paused:=$paused+1
+	End while
 	$result:=New object("ok"; False; "stdout"; $worker.response; "stderr"; $worker.responseError; "exitCode"; $worker.exitCode)
 	Case of
 		: ($worker.errors#Null)

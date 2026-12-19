@@ -318,6 +318,11 @@ generic build/host runner merely to accommodate random output.
   `timeout:30`, `currentDirectory:file.parent`. Close stdin with `.closeInput()`,
   then `.wait()`. Read `.response`, `.responseError`, `.exitCode` and `.errors`
   separately; do not invent setup actions or architecture properties.
+* The engine can publish a system worker's termination status just after
+  `wait()` returns for a process that exits immediately after its last write.
+  `_Process.execute` therefore re-reads `exitCode` for a bounded two seconds
+  before reporting `process_terminated`; a process that was really killed or
+  timed out keeps a Null exit code and still fails the check.
 * A nonempty stderr is not itself failure. Missing/undefined exitCode, launch
   failure, timeout/abnormal exit, system errors, nonzero status and malformed
   protocol are failures. Preserve available stdout/stderr/status and diagnostic
