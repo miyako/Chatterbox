@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import time
 import sys
 
 from ci_config import ROOT, SEMVER, load_config
@@ -63,13 +64,34 @@ def available(root, repository, tag):
             raise ValueError("cannot establish release availability: " + (result.stderr.strip() or result.stdout))
 
 
+FETCH_ATTEMPTS = 3
+
+
+def fetch_main(root, attempts=FETCH_ATTEMPTS):
+    """Refresh origin/main for the ancestry check.
+
+    This fetch is read-only and precedes tag creation, so a transient network
+    failure is retried a bounded number of times instead of discarding a fully
+    validated release; the last failure still propagates.
+    """
+    arguments = ["git", "fetch", "--no-tags", "origin",
+                 "+refs/heads/main:refs/remotes/origin/main"]
+    for attempt in range(attempts):
+        try:
+            subprocess.run(arguments, cwd=root, check=True, capture_output=True, text=True)
+            return
+        except subprocess.CalledProcessError:
+            if attempt + 1 == attempts:
+                raise
+            time.sleep(5 * (attempt + 1))
+
+
 def create_tag(root, repository, tag, revision):
     require_main()
     if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision, re.ASCII):
         raise ValueError("tag creation requires the full normalized accepted commit SHA")
     available(root, repository, tag)
-    subprocess.run(["git", "fetch", "--no-tags", "origin",
-                    "+refs/heads/main:refs/remotes/origin/main"], cwd=root, check=True)
+    fetch_main(root)
     subprocess.run(["git", "merge-base", "--is-ancestor", revision, "refs/remotes/origin/main"],
                    cwd=root, check=True)
     # Creating a reference atomically rejects even a racing identical-SHA tag.

@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import time
 
 from bump_release import STABLE, apply, configuration, next_version, plan, stable
 from ci_config import ROOT
@@ -32,10 +33,21 @@ def dispatch_source(root, env=None):
     return ref, revision
 
 
+FETCH_ATTEMPTS = 3
+
+
 def fetch_branch(root, ref):
+    """Refresh the remote-tracking branch, retrying transient network failures."""
     remote = "refs/remotes/origin/" + ref.removeprefix("refs/heads/")
-    git(root, "fetch", "--no-tags", "origin", "+" + ref + ":" + remote)
-    return remote
+    arguments = ["fetch", "--no-tags", "origin", "+" + ref + ":" + remote]
+    for attempt in range(FETCH_ATTEMPTS):
+        try:
+            git(root, *arguments)
+            return remote
+        except subprocess.CalledProcessError:
+            if attempt + 1 == FETCH_ATTEMPTS:
+                raise
+            time.sleep(5 * (attempt + 1))
 
 
 def bump(root, repository, mode, env=None):

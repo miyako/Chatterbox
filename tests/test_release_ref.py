@@ -262,6 +262,21 @@ class ReleaseRefTests(unittest.TestCase):
                     release_ref.create_tag(self.root, "owner/Destination", "0.2.0", self.sha)
                 self.assertEqual(run.call_count, fail_index + 1)
 
+    def test_transient_main_fetch_failure_is_retried_but_exhaustion_propagates(self):
+        transient = [subprocess.CalledProcessError(128, ["git"]),
+                     subprocess.CompletedProcess([], 0, "", "")]
+        with patch.object(release_ref.subprocess, "run", side_effect=transient) as run, \
+                patch.object(release_ref.time, "sleep") as sleep:
+            release_ref.fetch_main(self.root)
+        self.assertEqual(run.call_count, 2)
+        sleep.assert_called_once()
+        exhausted = [subprocess.CalledProcessError(128, ["git"])] * release_ref.FETCH_ATTEMPTS
+        with patch.object(release_ref.subprocess, "run", side_effect=exhausted) as run, \
+                patch.object(release_ref.time, "sleep"):
+            with self.assertRaises(subprocess.CalledProcessError):
+                release_ref.fetch_main(self.root)
+        self.assertEqual(run.call_count, release_ref.FETCH_ATTEMPTS)
+
     def test_real_git_tag_points_at_accepted_commit_even_if_main_advances(self):
         remote = self.root / "fixture-origin.git"
         self.git("init", "-q", "--bare", str(remote))
