@@ -44,6 +44,13 @@ namespace is fixed by the component, so host code always uses
 Component tags are **prefix-free**: `0.1.0`, not `v0.1.0` (see
 [Release versions and Dependency Manager tags](#release-versions-and-dependency-manager-tags)).
 
+`0.1.0` is the current release: the macOS executable and its ONNX Runtime
+library are Developer ID signed and notarized (the DMG is stapled), so the
+component installs and runs without a Gatekeeper override. The Windows x64
+executable is unsigned until this repository is enrolled in central
+Authenticode signing. The standalone CLI is released separately as
+`cli-0.1.0`.
+
 ## First call
 
 ```4d
@@ -275,8 +282,9 @@ cpuinfo diagnostic on Snapdragon hosts and corrupt the stderr protocol.
 
 ### Optional signing/notarization
 
-Unsigned is the default. `release-policy.json` lists the exact versions that must
-be Apple-notarized, for example `{"schema":1,"apple_notarized_versions":["0.1.0"]}`;
+Unsigned is the default; `0.1.0` opts in. `release-policy.json` lists the exact
+versions that must be Apple-notarized — the current policy is
+`{"schema":1,"apple_notarized_versions":["0.1.0"],"windows_authenticode_versions":[]}`;
 `windows_authenticode_versions` opts versions into central Windows signing and
 stays empty until the repository is enrolled in the central policy. Register the
 six Apple secret names using the
