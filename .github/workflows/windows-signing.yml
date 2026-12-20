@@ -1,0 +1,236 @@
+name: Windows signing canary
+
+# Manual, nonpublishing canary that proves the central Windows signing service
+# can sign this repository's CLI. It builds the unsigned Windows executable with
+# the same helper the release uses, uploads it as the run-bound artifact the
+# service requires, signs it through the immutable central workflow, and checks
+# the returned signature evidence. It never publishes, tags or edits a release.
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: windows-signing-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build unsigned Windows CLI
+    if: >-
+      github.repository == 'miyako/Chatterbox' &&
+      github.repository_id == '1501268638' &&
+      github.repository_owner_id == '1725068' &&
+      github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      artifact_id: ${{ steps.unsigned.outputs.artifact-id }}
+      artifact_digest: ${{ steps.unsigned.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build the unsigned Windows CLI with the release helper
+        run: python scripts/build_cli.py --root . --target windows-x64 --language rust
+
+      - name: Upload the raw unsigned executable
+        id: unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/windows-x64/chatterbox-tts.exe
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  sign:
+    name: Sign through the central service
+    needs: build
+    if: >-
+      github.repository == 'miyako/Chatterbox' &&
+      github.repository_id == '1501268638' &&
+      github.repository_owner_id == '1725068' &&
+      github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: miyako/4d-windows-signing/.github/workflows/sign-windows.yml@64b109de5473650452815bffe045dc2006abfaf4
+    with:
+      unsigned-artifact-id: ${{ needs.build.outputs.artifact_id }}
+      unsigned-artifact-digest: ${{ needs.build.outputs.artifact_digest }}
+
+  verify:
+    name: Verify the signed artifact and evidence
+    needs: [build, sign]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    env:
+      SIGNED_ARTIFACT_ID: ${{ needs.sign.outputs.signed-artifact-id }}
+      SIGNED_ARTIFACT_DIGEST: ${{ needs.sign.outputs.signed-artifact-digest }}
+      UNSIGNED_ARTIFACT_ID: ${{ needs.build.outputs.artifact_id }}
+      UNSIGNED_ARTIFACT_DIGEST: ${{ needs.build.outputs.artifact_digest }}
+    steps:
+      - name: Check the signed artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import urllib.request
+
+          def digest(value):
+              match = re.fullmatch(r"(?:sha256:)?([0-9a-fA-F]{64})", value or "")
+              if match is None:
+                  raise SystemExit("Artifact digest is missing or invalid")
+              return match.group(1).lower()
+
+          artifact_id = os.environ["SIGNED_ARTIFACT_ID"]
+          if not re.fullmatch(r"[1-9][0-9]*", artifact_id):
+              raise SystemExit("Signed artifact ID is missing or invalid")
+
+          url = (
+              f'{os.environ["GITHUB_API_URL"]}/repos/'
+              f'{os.environ["GITHUB_REPOSITORY"]}/actions/artifacts/{artifact_id}'
+          )
+          request = urllib.request.Request(
+              url,
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f'Bearer {os.environ["GH_TOKEN"]}',
+              },
+          )
+          with urllib.request.urlopen(request, timeout=30) as response:
+              artifact = json.load(response)
+
+          expected_name = (
+              f'windows-signed-{os.environ["GITHUB_RUN_ID"]}-'
+              f'{os.environ["GITHUB_RUN_ATTEMPT"]}'
+          )
+          workflow_run = artifact.get("workflow_run") or {}
+          if (
+              str(artifact.get("id")) != artifact_id
+              or artifact.get("expired")
+              or artifact.get("name") != expected_name
+              or digest(artifact.get("digest")) != digest(os.environ["SIGNED_ARTIFACT_DIGEST"])
+              or str(workflow_run.get("id")) != os.environ["GITHUB_RUN_ID"]
+              or workflow_run.get("head_sha") != os.environ["GITHUB_SHA"]
+          ):
+              raise SystemExit("Signed artifact metadata does not match this workflow run/output")
+          PY
+
+      - name: Download the exact signed artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.sign.outputs.signed-artifact-id }}
+          path: signed-artifact
+          merge-multiple: true
+
+      - name: Verify artifact metadata, evidence and file hashes
+        env:
+          CALLER_WORKFLOW_REF: ${{ github.workflow_ref }}
+          CENTRAL_WORKFLOW_REF: miyako/4d-windows-signing/.github/workflows/sign-windows.yml@64b109de5473650452815bffe045dc2006abfaf4
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          root = Path("signed-artifact")
+          expected_paths = {
+              "evidence.json",
+              "original/chatterbox-tts.exe",
+              "signed/chatterbox-tts.exe",
+          }
+          actual_paths = {
+              path.relative_to(root).as_posix()
+              for path in root.rglob("*")
+              if path.is_file()
+          }
+          if actual_paths != expected_paths:
+              raise SystemExit(f"Unexpected signed artifact layout: {sorted(actual_paths)}")
+
+          evidence = json.loads((root / "evidence.json").read_text(encoding="utf-8"))
+          source = evidence.get("source") or {}
+          if (
+              evidence.get("schema_version") != 1
+              or source.get("repository") != "miyako/Chatterbox"
+              or str(source.get("repository_id")) != "1501268638"
+              or str(source.get("owner_id")) != "1725068"
+              or source.get("workflow_ref") != os.environ["CALLER_WORKFLOW_REF"]
+              or source.get("service_workflow_ref") != os.environ["CENTRAL_WORKFLOW_REF"]
+              or source.get("ref") != "refs/heads/main"
+              or source.get("event") != "workflow_dispatch"
+              or source.get("commit") != os.environ["GITHUB_SHA"]
+              or str(source.get("run_id")) != os.environ["GITHUB_RUN_ID"]
+              or str(source.get("run_attempt")) != os.environ["GITHUB_RUN_ATTEMPT"]
+              or str(source.get("artifact_id")) != os.environ["UNSIGNED_ARTIFACT_ID"]
+              or source.get("policy_ref") != "miyako/4d-windows-signing@refs/heads/main"
+              or not re.fullmatch(r"[0-9a-f]{40}", source.get("policy_sha", ""))
+          ):
+              raise SystemExit("Evidence does not identify the approved caller/run/artifact")
+
+          def digest(value):
+              match = re.fullmatch(r"(?:sha256:)?([0-9a-fA-F]{64})", value or "")
+              if match is None:
+                  raise SystemExit("Evidence contains a missing or invalid SHA-256")
+              return match.group(1).lower()
+
+          if digest(source.get("artifact_sha256")) != digest(
+              os.environ["UNSIGNED_ARTIFACT_DIGEST"]
+          ):
+              raise SystemExit("Evidence does not bind the unsigned upload-artifact digest")
+
+          files = evidence.get("files")
+          if not isinstance(files, list) or len(files) != 1:
+              raise SystemExit("Evidence does not contain exactly the approved PE file")
+          item = files[0]
+          if item.get("path") != "chatterbox-tts.exe":
+              raise SystemExit("Evidence names an unexpected executable")
+
+          original = (root / "original/chatterbox-tts.exe").read_bytes()
+          signed = (root / "signed/chatterbox-tts.exe").read_bytes()
+          original_hash = hashlib.sha256(original).hexdigest()
+          signed_hash = hashlib.sha256(signed).hexdigest()
+          signature = item.get("signature") or {}
+          if (
+              digest(item.get("original_sha256")) != original_hash
+              or digest(item.get("signed_sha256")) != signed_hash
+              or original_hash == signed_hash
+              or signature.get("valid") is not True
+              or signature.get("timestamped") is not True
+              or not signature.get("subject")
+              or not signature.get("profile_eku")
+              or not re.fullmatch(r"[0-9a-fA-F]{64}", signature.get("signer_root_sha256", ""))
+              or not re.fullmatch(
+                  r"[0-9a-fA-F]{64}", signature.get("timestamp_root_sha256", "")
+              )
+          ):
+              raise SystemExit("Signed bytes or central signature/timestamp evidence failed verification")
+
+          print(
+              "Verified central signing artifact:",
+              f"original_sha256={original_hash}",
+              f"signed_sha256={signed_hash}",
+              f"signer={signature['subject']}",
+          )
+          PY

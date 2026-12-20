@@ -147,13 +147,17 @@ def validate(root=ROOT):
     configuration(root)
     folder = root / ".github/workflows"
     require(folder.is_dir() and not folder.is_symlink(), "missing workflow directory")
-    require({p.name for p in folder.iterdir()} == {"ci.yml", "bump-version.yml", "build.yml"},
-            "exactly ci.yml, bump-version.yml and build.yml are required")
+    require({p.name for p in folder.iterdir()} ==
+            {"ci.yml", "bump-version.yml", "build.yml", "windows-signing.yml"},
+            "exactly ci.yml, bump-version.yml, build.yml and windows-signing.yml are required")
     documents = {name: yaml_document(regular(root, ".github/workflows/" + name + ".yml"))
-                 for name in ("ci", "bump-version", "build")}
+                 for name in ("ci", "bump-version", "build", "windows-signing")}
     ci, bump, build = documents["ci"], documents["bump-version"], documents["build"]
+    canary = documents["windows-signing"]
     require(ci.get("name") == "CI" and bump.get("name") == "Bump version"
-            and build.get("name") == "Build", "workflow names must be CI/Bump version/Build")
+            and build.get("name") == "Build"
+            and canary.get("name") == "Windows signing canary",
+            "workflow names must be CI/Bump version/Build/Windows signing canary")
     ci_trigger = ci.get("on")
     require(isinstance(ci_trigger, dict), "CI triggers must be an object")
     reusable = ci_trigger.get("workflow_call")
@@ -170,10 +174,12 @@ def validate(root=ROOT):
             "source_sha": {"type": "string", "default": ""},
             "release_call": {"type": "boolean", "default": False}}},
     }, "CI triggers/reusable inputs must retain the canonical contract")
-    for document in (bump, build):
+    for document in (bump, build, canary):
         trigger = document.get("on")
         require(isinstance(trigger, dict) and set(trigger) == {"workflow_dispatch"},
                 "release-facing actions must be manual only")
+    require(not (canary["on"]["workflow_dispatch"] or {}).get("inputs"),
+            "the signing canary takes no inputs")
     bump_inputs = bump["on"]["workflow_dispatch"]["inputs"]
     require(set(bump_inputs) == {"mode"}, "Bump version accepts only mode")
     mode = bump_inputs["mode"]
@@ -196,9 +202,12 @@ def validate(root=ROOT):
                   "windows_verify": ["preflight", "native", "windows_stage", "windows_sign"],
                   "compile": ["preflight", "native", "windows_verify"],
                   "publish": ["preflight", "compile"]},
+        "windows-signing": {"build": None, "sign": "build", "verify": ["build", "sign"]},
     }
     for name, document in documents.items():
-        require(document.get("permissions") == {"contents": "read"}, "default contents permission must be read")
+        require(document.get("permissions") ==
+                ({} if name == "windows-signing" else {"contents": "read"}),
+                "default contents permission must be read")
         jobs = document["jobs"]
         # GitHub rejects entire workflow files whose job identifiers start with
         # a digit: the run is created, fails, and carries zero jobs/check runs
@@ -214,10 +223,12 @@ def validate(root=ROOT):
             require(job.get("needs") == expected_jobs[name][job_name], "missing mandatory job dependency")
             permissions = ({"contents": "write"} if (name, job_name) in {
                 ("bump-version", "bump"), ("build", "publish")} else None)
-            if (name, job_name) == ("build", "windows_sign"):
+            if (name, job_name) in {("build", "windows_sign"), ("windows-signing", "sign")}:
                 permissions = {"contents": "read", "actions": "read", "id-token": "write"}
-            elif (name, job_name) == ("build", "windows_verify"):
+            elif (name, job_name) in {("build", "windows_verify"), ("windows-signing", "verify")}:
                 permissions = {"contents": "read", "actions": "read"}
+            elif name == "windows-signing" and job_name == "build":
+                permissions = {"contents": "read"}
             require(job.get("permissions") == permissions, "unexpected job write permission")
             if name != "ci" and job_name in {"compile", "publish"}:
                 # GitHub skips a job whose transitive dependency was skipped,
@@ -228,7 +239,8 @@ def validate(root=ROOT):
                     "needs." + name_of + ".result == 'success'" for name_of in job["needs"])
                 require(job.get("if") == strict, "release jobs must not bypass acceptance")
             else:
-                require(name == "ci" or (job_name in {"windows_sign", "windows_verify"} and "if" in job)
+                require(name in {"ci", "windows-signing"}
+                        or (job_name in {"windows_sign", "windows_verify"} and "if" in job)
                         or "if" not in job, "release jobs cannot bypass acceptance")
             require("continue-on-error" not in job, "job failure bypass prohibited")
             for step in job.get("steps", []):
@@ -236,6 +248,7 @@ def validate(root=ROOT):
                 if step.get("uses") == "actions/checkout@v4":
                     expected_ref = ("${{ inputs.source_sha || github.sha }}" if name == "ci" else
                                     "${{ github.sha }}" if job_name in {"bump", "preflight"}
+                                    or name == "windows-signing"
                                     else "${{ needs.preflight.outputs.source_sha }}")
                     require(step.get("with", {}).get("ref") == expected_ref, "checkout must use canonical source SHA")
                     if job_name in {"bump", "preflight", "publish"}:
@@ -244,6 +257,73 @@ def validate(root=ROOT):
     require(native.get("uses") == "./.github/workflows/ci.yml"
             and native.get("with") == {"source_sha": "${{ needs.preflight.outputs.source_sha }}", "release_call": True},
             "Build must reuse CI at the dispatch SHA without duplicate host acceptance")
+    # The central Windows signing service only authorizes repositories that ship
+    # a nonpublishing canary which builds the unsigned executable, uploads it as
+    # the run-attempt-bound artifact, signs through the immutable pinned
+    # workflow and re-verifies the returned evidence. It must never publish.
+    signer_sha = "64b109de5473650452815bffe045dc2006abfaf4"
+    guard = ("github.repository == 'miyako/Chatterbox' && "
+             "github.repository_id == '1501268638' && "
+             "github.repository_owner_id == '1725068' && "
+             "github.ref == 'refs/heads/main'")
+    require(canary.get("concurrency") == {
+        "group": "windows-signing-${{ github.ref }}", "cancel-in-progress": False},
+        "the signing canary must not cancel an active run")
+    canary_jobs = canary["jobs"]
+    staging = canary_jobs["build"]
+    require(staging.get("runs-on") == "windows-2022" and staging.get("if") == guard
+            and staging.get("outputs") == {
+                "artifact_id": "${{ steps.unsigned.outputs.artifact-id }}",
+                "artifact_digest": "${{ steps.unsigned.outputs.artifact-digest }}"},
+            "the canary must build on native Windows for an identified repository/ref")
+    staging_steps = staging["steps"]
+    require(len(staging_steps) == 5
+            and staging_steps[0].get("uses") == "actions/checkout@v4"
+            and staging_steps[1].get("uses") == "actions/setup-python@v5"
+            and staging_steps[2].get("uses") == "dtolnay/rust-toolchain@stable"
+            and staging_steps[3].get("run") ==
+            "python scripts/build_cli.py --root . --target windows-x64 --language rust"
+            and staging_steps[4].get("id") == "unsigned"
+            and staging_steps[4].get("uses") == "actions/upload-artifact@v4"
+            and staging_steps[4].get("with") == {
+                "name": "windows-unsigned-${{ github.run_id }}-${{ github.run_attempt }}",
+                "path": "build/windows-x64/chatterbox-tts.exe",
+                "if-no-files-found": "error", "retention-days": 1,
+                "compression-level": 0},
+            "the canary must upload exactly the run-bound unsigned executable")
+    canary_signer = canary_jobs["sign"]
+    require(canary_signer.get("if") == guard
+            and canary_signer.get("uses") == (
+                "miyako/4d-windows-signing/.github/workflows/sign-windows.yml@" + signer_sha)
+            and canary_signer.get("with") == {
+                "unsigned-artifact-id": "${{ needs.build.outputs.artifact_id }}",
+                "unsigned-artifact-digest": "${{ needs.build.outputs.artifact_digest }}"},
+            "the canary must call only the centrally authorized immutable workflow")
+    verifier = canary_jobs["verify"]
+    require(verifier.get("runs-on") == "ubuntu-24.04"
+            and verifier.get("env") == {
+                "SIGNED_ARTIFACT_ID": "${{ needs.sign.outputs.signed-artifact-id }}",
+                "SIGNED_ARTIFACT_DIGEST": "${{ needs.sign.outputs.signed-artifact-digest }}",
+                "UNSIGNED_ARTIFACT_ID": "${{ needs.build.outputs.artifact_id }}",
+                "UNSIGNED_ARTIFACT_DIGEST": "${{ needs.build.outputs.artifact_digest }}"},
+            "the canary must verify the exact signed artifact returned by the service")
+    verify_steps = verifier["steps"]
+    require(len(verify_steps) == 3
+            and verify_steps[0].get("env") == {"GH_TOKEN": "${{ github.token }}"}
+            and verify_steps[1].get("uses") == "actions/download-artifact@v4"
+            and verify_steps[1].get("with") == {
+                "artifact-ids": "${{ needs.sign.outputs.signed-artifact-id }}",
+                "path": "signed-artifact", "merge-multiple": True}
+            and verify_steps[2].get("env") == {
+                "CALLER_WORKFLOW_REF": "${{ github.workflow_ref }}",
+                "CENTRAL_WORKFLOW_REF": (
+                    "miyako/4d-windows-signing/.github/workflows/sign-windows.yml@" + signer_sha)},
+            "the canary must re-verify the signed bytes and central evidence")
+    for step in staging_steps + verify_steps:
+        text = json.dumps(step)
+        require("gh release" not in text and "git tag" not in text
+                and "contents: write" not in text,
+                "the signing canary must never publish")
 
     def command(job, needle, condition=None):
         steps = job["steps"]
@@ -429,6 +509,7 @@ def validate(root=ROOT):
             if not (name == "ci" and job_name == "native") and "uses" not in job:
                 expected_runner = ("macos-26" if job_name in {"assembly", "compile"} else
                                    "windows-2022" if job_name in {"windows_stage", "windows_verify"}
+                                   or (name == "windows-signing" and job_name == "build")
                                    else "ubuntu-24.04")
                 require(job.get("runs-on") == expected_runner, "unsupported runner for the canonical profile")
             for step in job.get("steps", []):
@@ -506,15 +587,16 @@ def adoption_readiness(root, repository):
     require(isinstance(identity, dict) and identity.get("nameWithOwner") == repository,
             "repository must match the canonical GitHub identity including case")
     workflows = github_metadata(root, [
-        "workflow", "list", "--repo", repository, "--all", "--limit", "4",
+        "workflow", "list", "--repo", repository, "--all", "--limit", "8",
         "--json", "name,path,state"])
     expected = {(".github/workflows/" + file + ".yml", name, "active")
-                for file, name in (("build", "Build"), ("bump-version", "Bump version"), ("ci", "CI"))}
+                for file, name in (("build", "Build"), ("bump-version", "Bump version"),
+                                   ("ci", "CI"), ("windows-signing", "Windows signing canary"))}
     require(isinstance(workflows, list) and all(isinstance(item, dict)
             and all(isinstance(item.get(key), str) for key in ("name", "path", "state"))
             for item in workflows),
             "invalid workflow metadata")
-    workflow_ready = len(workflows) == 3 and {
+    workflow_ready = len(workflows) == 4 and {
         (item.get("path"), item.get("name"), item.get("state")) for item in workflows
     } == expected
     secrets = github_metadata(root, [
@@ -535,7 +617,7 @@ def adoption_readiness(root, repository):
         content = regular(root, relative).read_bytes()
         blob = hashlib.sha1(b"blob " + str(len(content)).encode("ascii") + b"\0" + content).hexdigest()
         expected_files.add((relative, blob, "file"))
-    deployed_ready = len(deployed) == 3 and {
+    deployed_ready = len(deployed) == 4 and {
         (item["path"], item["sha"], item["type"]) for item in deployed
     } == expected_files
     ready = workflow_ready and deployed_ready and not missing
@@ -546,7 +628,7 @@ def adoption_readiness(root, repository):
             "local_workflow_contract": {"status": "passed"},
             "registered_workflows": {
                 "status": "passed" if workflow_ready else "failed",
-                "expected": ["Build", "Bump version", "CI"],
+                "expected": ["Build", "Bump version", "CI", "Windows signing canary"],
                 "observed": [{key: item.get(key) for key in ("name", "path", "state")}
                              for item in workflows]},
             "repository_secret_names": {

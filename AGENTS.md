@@ -673,8 +673,9 @@ python3 scripts/workflow_contract.py --root . --repository OWNER/REPOSITORY
 The first command is offline structural validation; the second explicitly
 opts into read-only GitHub metadata checks using `gh`. It validates the local
 component identity/workflow semantics, checkout GitHub origin and exact canonical identity,
-exactly three active registered workflow names/paths, default-branch workflow
-blob hashes matching the validated local files, and the six repository
+exactly four active registered workflow names/paths (the three canonical
+workflows plus the Windows signing canary), default-branch workflow blob hashes
+matching the validated local files, and the six repository
 secret names/timestamps. Missing/renamed/disabled/extra/stale workflows or missing
 names return failed JSON and exit 2. Unavailable permissions/network/tooling
 fail explicitly. Neither mode reads secret values, dispatches, installs
@@ -705,7 +706,13 @@ publication authorization.
 
 The checked-in `ci.yml` (**CI**), `bump-version.yml` (**Bump version**) and
 `build.yml` (**Build**) are the three canonical workflows inherited by
-destination repositories. There is no additional workflow generator.
+destination repositories. The manual `windows-signing.yml` (**Windows signing
+canary**) is the fourth, nonpublishing workflow: the central Windows signing
+service authorizes a repository only when such a canary builds the unsigned
+executable, uploads the run-attempt-bound artifact, signs it through the
+immutable pinned workflow and re-verifies the returned evidence. It never tags,
+releases or publishes, and it is validated with the same exact-structure rules.
+There is no additional workflow generator.
 Before initialization or local workflow tests:
 
 ```sh
@@ -814,7 +821,8 @@ inspection path is unsigned; release signing follows `release-policy.json` as
 documented below.
 
 Keep exactly `.github/workflows/ci.yml` (**CI**), `bump-version.yml`
-(**Bump version**) and `build.yml` (**Build**). CI remains nonpublishing.
+(**Bump version**), `build.yml` (**Build**) and `windows-signing.yml`
+(**Windows signing canary**). CI and the canary remain nonpublishing.
 **Actions → Bump version → Run workflow** accepts **mode** patch/minor/major,
 default patch. Explicitly select the branch to receive the source-only version
 commit; it is not restricted to main. `scripts/release_source.py bump` validates

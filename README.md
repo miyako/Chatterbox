@@ -260,9 +260,11 @@ tool4d, packs `dist/Chatterbox.zip` and re-tests the unpacked compiled package.
 Local results are always `release_ready:false`; hosted Windows/macOS Intel and
 Windows 4D remain separate observations.
 
-Exactly three workflows exist: nonpublishing **CI** (`ci.yml`), source-only
-**Bump version** (`bump-version.yml`) and publishing **Build** (`build.yml`).
-Keep them; `workflow-contract.json` pins their semantics.
+Exactly four workflows exist: nonpublishing **CI** (`ci.yml`), source-only
+**Bump version** (`bump-version.yml`), publishing **Build** (`build.yml`) and the
+manual **Windows signing canary** (`windows-signing.yml`) that proves this
+repository's executable can be signed by the central service without publishing
+anything. Keep them; `workflow-contract.json` pins their semantics.
 Build publishes `Chatterbox.zip` after downloading and re-verifying every native
 artifact, compiling, and loading the unpacked package in a real 4D host.
 
