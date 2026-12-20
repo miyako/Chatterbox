@@ -268,7 +268,11 @@ artifact, compiling, and loading the unpacked package in a real 4D host.
 
 The CLI itself is released separately from the component (assets
 `chatterbox-tts-cli-macos-universal.zip` and `-windows-x64.zip`), built by CI and
-published manually from those artifacts.
+published manually. When the version is listed in `release-policy.json`, the
+macOS asset is repacked from the accepted, stapled component DMG, so it carries
+the same Developer ID-signed, notarized executable and dylib; a ZIP cannot hold
+a stapled ticket, so Gatekeeper validates the notarization online on first
+launch.
 
 ONNX Runtime is pinned per platform. Windows links 1.28 statically, so the asset
 is one executable. macOS cannot: Microsoft stopped publishing x86_64 macOS
