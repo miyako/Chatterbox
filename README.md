@@ -288,12 +288,16 @@ cpuinfo diagnostic on Snapdragon hosts and corrupt the stderr protocol.
 
 ### Optional signing/notarization
 
-Unsigned is the default; `0.1.0` opts in. `release-policy.json` lists the exact
-versions that must be Apple-notarized — the current policy is
-`{"schema":1,"apple_notarized_versions":["0.1.0"],"windows_authenticode_versions":[]}`;
-`windows_authenticode_versions` opts versions into central Windows signing and
-stays empty until the repository is enrolled in the central policy. Register the
-six Apple secret names using the
+Both platforms are signed for every release. The current policy is
+`{"schema":1,"apple_notarized_versions":["*"],"windows_authenticode_versions":["*"]}`:
+`apple_notarized_versions` lists the exact component versions (no `v`) that must be
+Apple-notarized, and `windows_authenticode_versions` lists the versions that must
+carry a central Authenticode signature; `["*"]` means every version, and both
+lists are empty by default in the template. Windows signing stages only
+`chatterbox-tts.exe` through `miyako/4d-windows-signing`, which allowlists this
+repository's [Windows signing canary](.github/workflows/windows-signing.yml) and
+[Build](.github/workflows/build.yml); the canary must pass before a release
+relies on it. Register the six Apple secret names using the
 [user-owned credential setup guide](AGENTS.md#user-owned-credential-setup-and-reuse)
 and [scripts/set-release-secrets.sh](scripts/set-release-secrets.sh), which the
 user runs; agents never handle credential values. Signing happens after

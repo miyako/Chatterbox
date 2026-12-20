@@ -117,6 +117,8 @@ class BumpReleaseTests(unittest.TestCase):
                 self.assertIn("// unrelated version 8.9.0", feature.read_text())
                 self.assertEqual(json.loads((self.root / "template.json").read_text())["version"], "1.2.3")
                 self.assertIn('"version":"1.2.3"', (self.root / "tests/test_cli.py").read_text())
+                self.assertIn('value["version"], "1.2.3"',
+                              (self.root / "tests/test_cli.py").read_text())
                 _, plan = bump_release.plan(self.root, "1.2.3")
                 self.assertEqual(plan, {})
                 snapshot = self.snapshot()

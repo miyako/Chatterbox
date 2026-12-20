@@ -186,8 +186,11 @@ def plan(root, version, repository=None):
     literal("README.md", r"^\|[^\n]*`" + re.escape(config["cli"])
             + r" --version`[^\n]*" + protocol, required=True)
     literal(component / "Documentation/Classes" / (feature + ".md"), protocol, required=True)
-    # The independent Python CLI test also contains a literal --version response.
+    # The independent Python CLI test also contains a literal --version response,
+    # plus a decoded assertion that is not a protocol payload literal.
     literal("tests/test_cli.py", protocol, required=True)
+    literal("tests/test_cli.py",
+            r'\bvalue\["version"\]\s*,\s*"(?P<version>[^"\r\n]*)"', required=True)
 
     def payload(value, *, placeholder=False):
         if isinstance(value, dict) and "version" in value and type(value.get("protocol")) is int and value["protocol"] == 1:
