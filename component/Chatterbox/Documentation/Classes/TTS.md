@@ -36,7 +36,7 @@ The class speaks the bundled CLI's versioned JSON protocol. A version probe
 prints the component version on one line:
 
 ```json
-{"protocol":1,"version":"0.1.0"}
+{"protocol":1,"version":"0.1.1"}
 ```
 
 Successful commands print one terminal envelope on stdout:

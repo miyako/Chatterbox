@@ -192,7 +192,7 @@ The executable speaks protocol 1 on both platforms, LF line endings, UTF-8:
 
 | Invocation | Status | stdout |
 | --- | --- | --- |
-| `chatterbox-tts --version` | 0 | `{"protocol":1,"version":"0.1.0"}` |
+| `chatterbox-tts --version` | 0 | `{"protocol":1,"version":"0.1.1"}` |
 | `chatterbox-tts models --cache DIR` | 0 | `{"protocol":1,"ok":true,"value":{...}}` |
 | `chatterbox-tts synthesize --request FILE` | 0 | progress events, then `{"protocol":1,"ok":true,"value":{...}}` |
 | any invalid argument/request | 2 | empty; `{"protocol":1,"error":{...}}` on stderr |
