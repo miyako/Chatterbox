@@ -129,12 +129,15 @@ jobs:
         with:
           name: cli-windows-x64
           path: build/windows-x64
+      # The central artifact name embeds the run id/attempt, so extract its
+      # contents into the verification root instead of an extra directory level.
       - name: Download exact central signing output
         if: needs.preflight.outputs.windows_signing == 'true'
         uses: actions/download-artifact@v4
         with:
           artifact-ids: ${{ needs.windows_sign.outputs.signed-artifact-id }}
           path: build/central-signed
+          merge-multiple: true
       - name: Validate unsigned Windows artifact remains unchanged
         if: needs.preflight.outputs.windows_signing == 'false'
         run: python scripts/windows_signing.py finalize
