@@ -261,7 +261,7 @@ def validate(root=ROOT):
     # a nonpublishing canary which builds the unsigned executable, uploads it as
     # the run-attempt-bound artifact, signs through the immutable pinned
     # workflow and re-verifies the returned evidence. It must never publish.
-    signer_sha = "64b109de5473650452815bffe045dc2006abfaf4"
+    signer_sha = "8c4ca99b3b7b373683a15901226d9bc28b86f972"
     guard = ("github.repository == 'miyako/Chatterbox' && "
              "github.repository_id == '1501268638' && "
              "github.repository_owner_id == '1725068' && "
@@ -404,7 +404,7 @@ def validate(root=ROOT):
             and stage_steps[4].get("uses") == "actions/upload-artifact@v4",
             "Windows signer input must be an exact, run-attempt-bound unsigned executable")
     signer = build["jobs"]["windows_sign"]
-    signer_sha = "64b109de5473650452815bffe045dc2006abfaf4"
+    signer_sha = "8c4ca99b3b7b373683a15901226d9bc28b86f972"
     require(signer.get("if") == "needs.preflight.outputs.windows_signing == 'true'"
             and signer.get("uses") == (
                 "miyako/4d-windows-signing/.github/workflows/sign-windows.yml@" + signer_sha)

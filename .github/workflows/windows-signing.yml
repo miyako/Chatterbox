@@ -76,7 +76,7 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    uses: miyako/4d-windows-signing/.github/workflows/sign-windows.yml@64b109de5473650452815bffe045dc2006abfaf4
+    uses: miyako/4d-windows-signing/.github/workflows/sign-windows.yml@8c4ca99b3b7b373683a15901226d9bc28b86f972
     with:
       unsigned-artifact-id: ${{ needs.build.outputs.artifact_id }}
       unsigned-artifact-digest: ${{ needs.build.outputs.artifact_digest }}
@@ -155,7 +155,7 @@ jobs:
       - name: Verify artifact metadata, evidence and file hashes
         env:
           CALLER_WORKFLOW_REF: ${{ github.workflow_ref }}
-          CENTRAL_WORKFLOW_REF: miyako/4d-windows-signing/.github/workflows/sign-windows.yml@64b109de5473650452815bffe045dc2006abfaf4
+          CENTRAL_WORKFLOW_REF: miyako/4d-windows-signing/.github/workflows/sign-windows.yml@8c4ca99b3b7b373683a15901226d9bc28b86f972
         run: |
           python3 - <<'PY'
           import hashlib

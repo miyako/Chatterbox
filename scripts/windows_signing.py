@@ -200,7 +200,7 @@ def verify_central_artifact(root, config, binary, manifest, signed_dir):
     source = evidence.get("source") if isinstance(evidence, dict) else None
     expected_service = (
         "miyako/4d-windows-signing/.github/workflows/sign-windows.yml"
-        "@64b109de5473650452815bffe045dc2006abfaf4"
+        "@8c4ca99b3b7b373683a15901226d9bc28b86f972"
     )
     repository = os.environ.get("GITHUB_REPOSITORY", "")
     revision = os.environ.get("RELEASE_SHA", "")
