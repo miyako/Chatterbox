@@ -3,5 +3,7 @@
   "apple_notarized_versions": [
     "0.1.0"
   ],
-  "windows_authenticode_versions": []
+  "windows_authenticode_versions": [
+    "*"
+  ]
 }

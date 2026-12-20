@@ -31,6 +31,11 @@ jobs:
       artifact_id: ${{ steps.unsigned.outputs.artifact-id }}
       artifact_digest: ${{ steps.unsigned.outputs.artifact-digest }}
     steps:
+      # Windows runners default to core.autocrlf=true; the release build runs on
+      # LF text so the canary must see the same inputs.
+      - name: Disable autocrlf
+        run: git config --global core.autocrlf false
+
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
@@ -40,7 +45,11 @@ jobs:
         with:
           python-version: '3.12'
 
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Rust 1.99.1
+        run: rustup toolchain install 1.99.1 --profile minimal
+
+      - name: Select Rust 1.99.1
+        run: rustup default 1.99.1
 
       - name: Build the unsigned Windows CLI with the release helper
         run: python scripts/build_cli.py --root . --target windows-x64 --language rust

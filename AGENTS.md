@@ -1021,10 +1021,13 @@ passing the run-specific unsigned artifact ID and digest to
 `miyako/4d-windows-signing/.github/workflows/sign-windows.yml` pinned at
 `64b109de5473650452815bffe045dc2006abfaf4`. The central reusable workflow
 enforces repository/workflow/event authorization before Azure login; no
-per-repository Azure secrets or direct caller OIDC are permitted. The template
-is currently not centrally authorized (the central policy authorizes Shadow
-only), so keep `windows_authenticode_versions` empty until the central policy
-and federation explicitly enroll this repository. Central output IDs/digests
+per-repository Azure secrets or direct caller OIDC are permitted. This
+repository is centrally authorized: the policy names its `windows-signing.yml`
+canary as the caller and `build.yml` as an additional caller for
+`chatterbox-tts.exe`, and the nonpublishing canary must pass before a release
+relies on it. Do not add a repository to that central policy, widen the
+`files` list or enable `windows_authenticode_versions` before the central
+policy and federation explicitly enroll it. Central output IDs/digests
 are rechecked against GitHub artifact metadata (digest, repository, run,
 revision and expiry); central evidence, original/signed PE hashes,
 publisher/profile/timestamp roots, Windows Authenticode validation and signed

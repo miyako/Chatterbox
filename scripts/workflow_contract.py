@@ -277,15 +277,18 @@ def validate(root=ROOT):
                 "artifact_digest": "${{ steps.unsigned.outputs.artifact-digest }}"},
             "the canary must build on native Windows for an identified repository/ref")
     staging_steps = staging["steps"]
-    require(len(staging_steps) == 5
-            and staging_steps[0].get("uses") == "actions/checkout@v4"
-            and staging_steps[1].get("uses") == "actions/setup-python@v5"
-            and staging_steps[2].get("uses") == "dtolnay/rust-toolchain@stable"
+    require(len(staging_steps) == 7
+            and staging_steps[0].get("run") == "git config --global core.autocrlf false"
+            and staging_steps[1].get("uses") == "actions/checkout@v4"
+            and staging_steps[2].get("uses") == "actions/setup-python@v5"
             and staging_steps[3].get("run") ==
+            "rustup toolchain install 1.99.1 --profile minimal"
+            and staging_steps[4].get("run") == "rustup default 1.99.1"
+            and staging_steps[5].get("run") ==
             "python scripts/build_cli.py --root . --target windows-x64 --language rust"
-            and staging_steps[4].get("id") == "unsigned"
-            and staging_steps[4].get("uses") == "actions/upload-artifact@v4"
-            and staging_steps[4].get("with") == {
+            and staging_steps[6].get("id") == "unsigned"
+            and staging_steps[6].get("uses") == "actions/upload-artifact@v4"
+            and staging_steps[6].get("with") == {
                 "name": "windows-unsigned-${{ github.run_id }}-${{ github.run_attempt }}",
                 "path": "build/windows-x64/chatterbox-tts.exe",
                 "if-no-files-found": "error", "retention-days": 1,
