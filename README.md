@@ -308,7 +308,11 @@ publication.
 
 `assets/logo.png` (512×512 RGBA) and `assets/logo.svg` (PNG-in-SVG) are copied
 into `Resources/` by the build; `python3 scripts/generate_icons.py --check`
-fails when the committed copies are stale. Replace both together.
+fails when the committed copies are stale. The master artwork is
+`assets/logo-source.png`: replace it and run
+`python3 scripts/generate_icons.py --from-source` to rebuild both derived icons
+with their `Resources/` copies (that authoring step needs Pillow locally; the
+build and `--check` do not). Commit the master and both derived files together.
 
 The scaffold, CLI and tests are MIT ([LICENSE](LICENSE)). ONNX Runtime and the
 model carry their own MIT notices, bundled in

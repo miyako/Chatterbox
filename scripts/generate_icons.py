@@ -12,6 +12,10 @@ import zlib
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = ("logo.png", "logo.svg")
 XLINK = "{http://www.w3.org/1999/xlink}href"
+SIZE = 512
+CORNER_INSET = 29
+CORNER_RADIUS = 12
+SUPERSAMPLE = 4
 
 
 def validate_png(png):
@@ -57,6 +61,43 @@ def validate_svg(svg, png):
         raise ValueError("logo.svg must embed exactly assets/logo.png")
 
 
+def render(source_dir, png_path, svg_path):
+    """Derive the embeddable icon pair from the master artwork in assets/logo-source.png."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError as error:  # Pillow is a local authoring tool, not a build dependency
+        raise ValueError("rendering the logo requires Pillow: " + str(error))
+    with Image.open(source_dir / "logo-source.png") as master:
+        image = master.convert("RGBA")
+    side = min(image.size)
+    left = (image.width - side) // 2
+    top = (image.height - side) // 2
+    image = image.crop((left, top, left + side, top + side)).resize((SIZE, SIZE), Image.LANCZOS)
+    scale = SUPERSAMPLE
+    inset = CORNER_INSET * scale
+    mask = Image.new("L", (SIZE * scale, SIZE * scale), 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        [inset, inset, SIZE * scale - inset - 1, SIZE * scale - inset - 1],
+        radius=CORNER_RADIUS * scale,
+        fill=255,
+    )
+    # BOX averages the supersampled coverage exactly; a wider filter would bleed a faint halo.
+    image.putalpha(mask.resize((SIZE, SIZE), Image.BOX))
+    image.save(png_path, format="PNG", optimize=True)
+    payload = base64.b64encode(png_path.read_bytes()).decode("ascii")
+    svg_path.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"'
+        ' width="64" height="64" viewport-fill-opacity="0">\n'
+        '  <image x="0" y="0" width="64" height="64" xlink:href="data:image/png;base64,'
+        + payload
+        + '"/>\n</svg>\n',
+        encoding="utf-8",
+    )
+    png = png_path.read_bytes()
+    validate_png(png)
+    validate_svg(svg_path.read_bytes(), png)
+
+
 def generate(root, check=False):
     root = Path(root)
     config = json.loads((root / "template.json").read_text())
@@ -83,8 +124,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--check", action="store_true", help="verify Resources match assets without writing")
+    parser.add_argument(
+        "--from-source",
+        action="store_true",
+        help="rebuild assets/logo.png and assets/logo.svg from assets/logo-source.png before copying",
+    )
     args = parser.parse_args()
     try:
+        if args.from_source:
+            assets = Path(args.root) / "assets"
+            render(assets, assets / "logo.png", assets / "logo.svg")
         generate(args.root, args.check)
     except (ValueError, OSError, ET.ParseError) as error:
         print(error, file=sys.stderr)
