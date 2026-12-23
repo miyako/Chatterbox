@@ -1,6 +1,6 @@
 {
   "name": "Chatterbox",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Text-to-speech synthesis of English text with zero-shot reference-voice conditioning using the pinned ResembleAI/chatterbox-turbo-ONNX model",
   "license": "MIT",

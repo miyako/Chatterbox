@@ -4,7 +4,7 @@ property defaultTimeout : Integer
 
 Class constructor($target : Text)
 	This._cli:=cs._CLI.new("chatterbox-tts"; $target)
-	This.componentVersion:="0.1.1"
+	This.componentVersion:="0.1.2"
 	This.defaultTimeout:=30
 
 // Report the bundled CLI version and check it is the version this class documents.
