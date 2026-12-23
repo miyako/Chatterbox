@@ -91,6 +91,10 @@ def plan(root, version, repository=None):
 
     def literal(relative, pattern, *, required=False, placeholders=()):
         before = read(relative)
+        # Apply each edit to the pending text: several independent surfaces live in
+        # one file (tests/test_cli.py carries both a protocol payload and a decoded
+        # assertion), so rewriting from disk would silently discard the earlier edit.
+        pending = updates.get(str(relative), before)
         matches = [match for match in re.finditer(pattern, before, re.MULTILINE)
                    if match["version"] not in placeholders]
         if required and not matches:
@@ -100,7 +104,7 @@ def plan(root, version, repository=None):
                 raise ValueError(f"inconsistent component version in {relative}: {match['version']}")
         after = re.sub(pattern, lambda m: m[0] if m["version"] in placeholders else
                        m[0][:m.start("version") - m.start()] + version
-                       + m[0][m.end("version") - m.start():], before, flags=re.MULTILINE)
+                       + m[0][m.end("version") - m.start():], pending, flags=re.MULTILINE)
         save(relative, before, after)
         return len(matches)
 
