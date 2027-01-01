@@ -2,6 +2,7 @@
 """Verify downloaded accepted assets before creating a release tag and publication."""
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import re
 import stat
@@ -19,7 +20,7 @@ from test_4d import _read_json, validate_status
 
 def verify_windows_executable(archive, config, manifest):
     """Bind the final archive's Windows executable to the accepted native build."""
-    expected = config["repository"] + ".4dbase/Resources/bin/Windows/" + config["cli"] + ".exe"
+    expected = config["repository"] + ".4dbase/Contents/Resources/bin/Windows/" + config["cli"] + ".exe"
     expected_hash = manifest.get("binary_sha256")
     if not isinstance(expected_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_hash):
         raise ValueError("Windows build evidence must identify the executable SHA256")
@@ -39,7 +40,18 @@ def verify_windows_executable(archive, config, manifest):
         raise ValueError("final component ZIP is invalid") from error
 
 
-def verify_windows_signing(manifest, config, repository, revision):
+def dispatch_revision(release_revision, explicit=None):
+    """Resolve the original run SHA while retaining standalone compatibility."""
+    dispatch = explicit or os.environ.get("DISPATCH_SHA") or os.environ.get("GITHUB_SHA") or release_revision
+    if os.environ.get("DISPATCH_SHA") and os.environ.get("GITHUB_SHA") not in ("", dispatch):
+        raise ValueError("dispatch SHA does not match the workflow context")
+    if not re.fullmatch(r"[0-9a-f]{40}", dispatch):
+        raise ValueError("Windows signing requires the exact dispatch checkout")
+    return dispatch
+
+
+def verify_windows_signing(manifest, config, repository, revision, dispatch_sha=None):
+    dispatch_sha = dispatch_revision(revision, dispatch_sha)
     signing = manifest.get("windows_signing")
     if not isinstance(signing, dict) or set(signing) != {
             "service_workflow_ref", "policy_ref", "policy_sha", "unsigned_artifact_id",
@@ -74,7 +86,7 @@ def verify_windows_signing(manifest, config, repository, revision):
         "service_workflow_ref": service_ref,
         "ref": "refs/heads/main",
         "event": "workflow_dispatch",
-        "commit": revision,
+        "commit": dispatch_sha,
         "artifact_id": signing["unsigned_artifact_id"],
         "artifact_sha256": signing["unsigned_artifact_digest"],
         "policy_ref": signing["policy_ref"],
@@ -96,7 +108,7 @@ def verify_windows_signing(manifest, config, repository, revision):
             "digest": signing[kind + "_artifact_digest"],
             "run_id": str(source["run_id"]),
             "repository_id": str(source["repository_id"]),
-            "head_sha": revision,
+            "head_sha": dispatch_sha,
         }
         if (not isinstance(artifact, dict)
                 or any(str(artifact.get(key)) != value for key, value in expected.items())
@@ -149,14 +161,14 @@ def verify_signing_proof(root, config, revision, compile_input, unsigned_hash, a
                    or entry.get("verified") is not True for entry in signed)):
         raise ValueError("signing proof requires verified CLI and native Libraries")
     paths = [entry["path"] for entry in signed]
-    cli = "Resources/bin/macOS/" + config["cli"]
-    required = {cli, "Libraries/lib4d-arm64.dylib"}
+    cli = "Contents/Resources/bin/macOS/" + config["cli"]
+    required = {cli, "Contents/Libraries/lib4d-arm64.dylib"}
     if ort_runtime.declared(root):
-        required.add("Resources/bin/macOS/" + RUNTIME_NAME)
-    executable_paths = {cli, "Resources/bin/macOS/" + RUNTIME_NAME}
+        required.add("Contents/Resources/bin/macOS/" + RUNTIME_NAME)
+    executable_paths = {cli, "Contents/Resources/bin/macOS/" + RUNTIME_NAME}
     if (len(set(paths)) != len(paths)
             or not required <= set(paths)
-            or any(path not in executable_paths and (not path.startswith("Libraries/")
+            or any(path not in executable_paths and (not path.startswith("Contents/Libraries/")
                    or any(token in ("", ".", "..") for token in path.split("/"))
                    or "\\" in path or ":" in path) for path in paths)):
         raise ValueError("signing proof paths must identify the configured CLI, native Libraries and bundled runtime")

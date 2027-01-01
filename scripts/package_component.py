@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package a compiled component as <repository>.4dbase/<repository>.4DZ plus resources.
+"""Package a compiled component as <repository>.4dbase/Contents/ plus resources and Info.plist.
 
 This is an unsigned dependency-manager archive, not a notarized application.
 Project metadata and compiled code are retained, but interpreted methods/classes
@@ -48,9 +48,10 @@ def validate_resources(component, cli, root=None, *, signed=False):
     without comparing it to the upstream digest; the unsigned package is still
     verified against the pin before any signature is applied.
     """
+    resource_root = component / "Contents" if (component / "Contents").is_dir() else component
     from ort_runtime import NAME as runtime_name, declared, verify as verify_runtime
-    mac = component / "Resources" / "bin" / "macOS" / cli
-    windows = component / "Resources" / "bin" / "Windows" / (cli + ".exe")
+    mac = resource_root / "Resources" / "bin" / "macOS" / cli
+    windows = resource_root / "Resources" / "bin" / "Windows" / (cli + ".exe")
     for path in (mac, windows):
         if not path.is_file() or path.is_symlink():
             raise ValueError(f"missing regular native resource: {path}")
@@ -230,13 +231,17 @@ def package(root=ROOT, *, repository=None, tag=None, language=None, allow_input_
     ]
     packed = io.BytesIO()
     write_zip(packed, project_entries)
-    prefix = config["repository"] + ".4dbase/"
+    prefix = config["repository"] + ".4dbase/Contents/"
     destination = root / "dist" / (config["repository"] + ".zip")
     if any(path.is_symlink() for path in [destination, *destination.parents]):
         raise ValueError("package destination must not traverse symlinks")
     destination.parent.mkdir(parents=True, exist_ok=True)
     from ort_runtime import NAME as runtime_name
     entries = [(prefix + config["repository"] + ".4DZ", packed.getvalue(), 0o644)]
+    info_path = root / "Info.plist"
+    if not info_path.is_file() or info_path.is_symlink():
+        raise ValueError("missing regular Info.plist for component package")
+    entries.append((prefix + "Info.plist", info_path.read_bytes(), 0o644))
     for name, path in files:
         if name.startswith("Project/"):
             continue
@@ -270,7 +275,7 @@ def unpack_for_test(root, archive):
                     or entry.filename in names):
                 raise ValueError("unsafe compiled component archive")
             names.add(entry.filename)
-        if prefix + "/" + config["repository"] + ".4DZ" not in names:
+        if prefix + "/Contents/" + config["repository"] + ".4DZ" not in names:
             raise ValueError("compiled component archive is missing its .4DZ")
         if destination.exists():
             shutil.rmtree(destination)
