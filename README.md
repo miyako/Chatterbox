@@ -192,7 +192,7 @@ The executable speaks protocol 1 on both platforms, LF line endings, UTF-8:
 
 | Invocation | Status | stdout |
 | --- | --- | --- |
-| `chatterbox-tts --version` | 0 | `{"protocol":1,"version":"0.1.2"}` |
+| `chatterbox-tts --version` | 0 | `{"protocol":1,"version":"21.0.0"}` |
 | `chatterbox-tts models --cache DIR` | 0 | `{"protocol":1,"ok":true,"value":{...}}` |
 | `chatterbox-tts synthesize --request FILE` | 0 | progress events, then `{"protocol":1,"ok":true,"value":{...}}` |
 | any invalid argument/request | 2 | empty; `{"protocol":1,"error":{...}}` on stderr |
@@ -260,9 +260,8 @@ tool4d, packs `dist/Chatterbox.zip` and re-tests the unpacked compiled package.
 Local results are always `release_ready:false`; hosted Windows/macOS Intel and
 Windows 4D remain separate observations.
 
-Exactly four workflows exist: nonpublishing **CI** (`ci.yml`), source-only
-**Bump version** (`bump-version.yml`), publishing **Build** (`build.yml`) and the
-manual **Windows signing canary** (`windows-signing.yml`) that proves this
+Exactly three workflows exist: nonpublishing **CI** (`ci.yml`), combined
+**Build** (`build.yml`) and the manual **Windows signing canary** (`windows-signing.yml`) that proves this
 repository's executable can be signed by the central service without publishing
 anything. Keep them; `workflow-contract.json` pins their semantics.
 Build publishes `Chatterbox.zip` after downloading and re-verifying every native
@@ -318,3 +317,23 @@ The scaffold, CLI and tests are MIT ([LICENSE](LICENSE)). ONNX Runtime and the
 model carry their own MIT notices, bundled in
 `component/Chatterbox/Resources/licenses/`. 4D and tool4d are separately
 licensed vendor products.
+
+
+## Component package layout and releases
+
+The authoritative component version is stored in the root `Info.plist` and is
+synchronized with `package.json`, `template.json`, CLI metadata, documentation
+and host contracts. Release archives contain `<repository>.4dbase/Contents/`
+with `Contents/Info.plist` and the component resources under `Contents/`.
+
+For tool4d 20.8 host acceptance only, `scripts/test_4d.py` stages a temporary
+exact-byte runtime view with the archived `.4DZ`, `Resources`, and `Libraries`
+adjacent to one another. This view is test-only and is never substituted for the
+strict `Contents/`-based release ZIP.
+
+Run **Build** on `main` with the optional semantic `mode` input (patch is the
+default). One dispatch bumps and synchronizes the plist and other version
+surfaces, commits the prepared source, validates that exact commit, and uses
+the bumped version as the prefix-free tag. The former standalone version-bump
+workflow is no longer used. Existing tags, releases and signing policy entries
+are not rewritten.
