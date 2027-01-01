@@ -4,19 +4,19 @@
     "casesPath": "/cases",
     "cases": [
       {
-        "stdout": "{\"protocol\":1,\"version\":\"21.0.0\"}\n",
+        "stdout": "{\"protocol\":1,\"version\":\"21.0.1\"}\n",
         "stderr": "",
         "exitCode": 0,
         "value": {
           "protocol": 1,
-          "version": "21.0.0"
+          "version": "21.0.1"
         }
       }
     ],
     "assertions": [
       {
         "path": "/version/value/version",
-        "equals": "21.0.0"
+        "equals": "21.0.1"
       },
       {
         "path": "/models/ok",
@@ -325,7 +325,7 @@
       },
       {
         "path": "/renamedExecutable/stdout",
-        "equals": "{\"protocol\":1,\"version\":\"21.0.0\"}\n"
+        "equals": "{\"protocol\":1,\"version\":\"21.0.1\"}\n"
       },
       {
         "path": "/renamedExecutable/stderr",
